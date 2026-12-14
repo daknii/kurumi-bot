@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import random
 import time
@@ -18,6 +19,7 @@ from kurumi.services.game_service import (
     roll_dice,
     scramble_word,
 )
+from kurumi.ui.cards import RaidBossCardData, render_raid_boss_card
 from kurumi.ui.embeds import error_embed, info_embed, success_embed
 from kurumi.ui.views import SafeModal, SafeView
 
@@ -1079,6 +1081,10 @@ class TreasureChestView(SafeView):
                 )
 
 
+RAID_BOSS_CARD_FILENAME = "kurumi-raid-boss.png"
+RAID_BOSS_RENDER_THROTTLE_SECONDS = 2.0
+
+
 class RaidBossView(SafeView):
     def __init__(
         self,
@@ -1097,10 +1103,50 @@ class RaidBossView(SafeView):
         self.max_hp = max_hp
         self.current_hp = max_hp
         self.damage_by_user: dict[int, int] = {}
+        self._attacker_names: dict[int, str] = {}
         self._last_hit: dict[int, float] = {}
+        self._last_card_render_at: float = 0.0
         self.settled = False
 
-    def build_embed(self, last_action: str | None = None) -> discord.Embed:
+    def build_card_data(
+        self,
+        *,
+        status: str = "active",
+        last_action: str = "",
+    ) -> RaidBossCardData:
+        top = sorted(self.damage_by_user.items(), key=lambda kv: -kv[1])[:3]
+        top_named = [
+            (self._attacker_names.get(uid, f"membro {uid}"), dmg)
+            for uid, dmg in top
+        ]
+        return RaidBossCardData(
+            boss_name=self.boss_name,
+            current_hp=self.current_hp,
+            max_hp=self.max_hp,
+            attackers_count=len(self.damage_by_user),
+            top_attackers=top_named,
+            status=status,
+            last_action=last_action,
+        )
+
+    async def render_card_file(
+        self,
+        *,
+        status: str = "active",
+        last_action: str = "",
+    ) -> discord.File:
+        buf = await asyncio.to_thread(
+            render_raid_boss_card,
+            self.build_card_data(status=status, last_action=last_action),
+        )
+        return discord.File(fp=buf, filename=RAID_BOSS_CARD_FILENAME)
+
+    def build_embed(
+        self,
+        last_action: str | None = None,
+        *,
+        with_image: bool = True,
+    ) -> discord.Embed:
         bar = _hp_bar(self.current_hp, self.max_hp)
         top = sorted(self.damage_by_user.items(), key=lambda kv: -kv[1])[:5]
         dmg_lines = (
@@ -1109,13 +1155,16 @@ class RaidBossView(SafeView):
             else "nenhum ataque ainda — clique em **atacar**!"
         )
         action_txt = f"\n\n⚔️ {last_action}" if last_action else ""
-        return info_embed(
+        embed = info_embed(
             f"chefe · **{self.boss_name}**\n"
             f"hp · `{bar}` `{self.current_hp}/{self.max_hp}`\n\n"
             f"**atacantes ({len(self.damage_by_user)})**\n{dmg_lines}{action_txt}",
             title="raid boss cooperativo!",
             footer="todos que atacarem dividem o tesouro quando o chefe cair!",
         )
+        if with_image:
+            embed.set_image(url=f"attachment://{RAID_BOSS_CARD_FILENAME}")
+        return embed
 
     @discord.ui.button(label="atacar", emoji="⚔️", style=discord.ButtonStyle.danger)
     async def btn_attack(
@@ -1136,6 +1185,8 @@ class RaidBossView(SafeView):
             )
             return
         self._last_hit[uid] = now
+        display_name = getattr(interaction.user, "display_name", f"membro {uid}")
+        self._attacker_names[uid] = display_name
         await interaction.response.defer()
 
         active_pet = await self.bot.pet_repo.get_active_pet(uid)
@@ -1145,24 +1196,41 @@ class RaidBossView(SafeView):
             base_dmg = max(16, active_pet.total_atk + random.randint(6, 18))
             pet_label = active_pet.nickname or active_pet.species_id
             action = f"{interaction.user.mention} atacou com **{pet_label}** causando `{base_dmg}` de dano!"
+            card_action = f"{display_name} atacou com {pet_label} causando {base_dmg} de dano!"
         else:
             base_dmg = random.randint(14, 24)
             action = f"{interaction.user.mention} causou `{base_dmg}` de dano!"
+            card_action = f"{display_name} causou {base_dmg} de dano!"
 
         dealt = min(self.current_hp, base_dmg)
         self.current_hp = max(0, self.current_hp - dealt)
         self.damage_by_user[uid] = self.damage_by_user.get(uid, 0) + dealt
 
         if self.current_hp <= 0:
-            await self._finish(interaction, defeated=True)
+            await self._finish(interaction, defeated=True, last_action=card_action)
             return
 
-        await interaction.edit_original_response(
-            embed=self.build_embed(action), view=self
-        )
+        render_now = time.monotonic()
+        if render_now - self._last_card_render_at >= RAID_BOSS_RENDER_THROTTLE_SECONDS:
+            self._last_card_render_at = render_now
+            card_file = await self.render_card_file(status="active", last_action=card_action)
+            await interaction.edit_original_response(
+                embed=self.build_embed(action, with_image=True),
+                attachments=[card_file],
+                view=self,
+            )
+        else:
+            await interaction.edit_original_response(
+                embed=self.build_embed(action, with_image=True),
+                view=self,
+            )
 
     async def _finish(
-        self, interaction: discord.Interaction | None, *, defeated: bool
+        self,
+        interaction: discord.Interaction | None,
+        *,
+        defeated: bool,
+        last_action: str = "",
     ) -> None:
         if self.settled:
             return
@@ -1181,6 +1249,9 @@ class RaidBossView(SafeView):
             defeated=defeated,
         )
 
+        final_status = "defeated" if defeated else "escaped"
+        card_file = await self.render_card_file(status=final_status, last_action=last_action)
+
         if defeated:
             lines = [
                 f"🏆 **{self.boss_name}** foi derrotado pela comunidade!\n"
@@ -1197,12 +1268,15 @@ class RaidBossView(SafeView):
                 f"**{self.boss_name}** fugiu com `{self.current_hp}/{self.max_hp} hp` restantes!",
                 title="raid boss escapou",
             )
+        embed.set_image(url=f"attachment://{RAID_BOSS_CARD_FILENAME}")
 
         if interaction is not None:
-            await interaction.edit_original_response(embed=embed, view=self)
+            await interaction.edit_original_response(
+                embed=embed, attachments=[card_file], view=self
+            )
         elif self.message is not None:
             with contextlib.suppress(discord.HTTPException):
-                await self.message.edit(embed=embed, view=self)
+                await self.message.edit(embed=embed, attachments=[card_file], view=self)
 
     async def on_timeout(self) -> None:
         if not self.settled:
@@ -1249,7 +1323,13 @@ class Games(commands.Cog):
             boss_name=boss_name,
             max_hp=max_hp,
         )
-        msg = await channel.send(embed=view.build_embed(), view=view)
+        card_file = await view.render_card_file(status="active")
+        view._last_card_render_at = time.monotonic()
+        msg = await channel.send(
+            embed=view.build_embed(with_image=True),
+            file=card_file,
+            view=view,
+        )
         view.message = msg
         return msg
 

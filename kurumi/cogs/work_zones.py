@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import random
 from typing import TYPE_CHECKING
 
@@ -7,8 +8,11 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+from kurumi.ui.cards import ZoneCardData, render_zone_card
 from kurumi.ui.embeds import error_embed, info_embed, success_embed
 from kurumi.ui.views import SafeView
+
+ZONE_CARD_FILENAME = "kurumi-zona.png"
 
 if TYPE_CHECKING:
     from kurumi.core.bot import KurumiBot
@@ -172,12 +176,25 @@ class WorkZones(commands.Cog):
     ) -> None:
         await interaction.response.defer(thinking=True)
         res = await self.bot.activity_service.gather(interaction.user.id, activity, zona)
-        await interaction.followup.send(
-            embed=success_embed(
-                f"você explorou **{res.zone.name}** e coletou `{res.quantity}x` **{res.item_name}**!",
-                title=f"coleta · {res.zone.name}",
-            )
+        zone_id = getattr(res.zone, "zone_id", None) or zona or ""
+        zone_activity = getattr(res.zone, "activity", None) or activity
+        explorer_name = getattr(interaction.user, "display_name", str(interaction.user.id))
+        card_data = ZoneCardData(
+            zone_id=zone_id,
+            zone_name=res.zone.name,
+            activity=zone_activity,
+            item_name=res.item_name,
+            quantity=res.quantity,
+            explorer_name=explorer_name,
         )
+        buf = await asyncio.to_thread(render_zone_card, card_data)
+        card_file = discord.File(fp=buf, filename=ZONE_CARD_FILENAME)
+        embed = success_embed(
+            f"você explorou **{res.zone.name}** e coletou `{res.quantity}x` **{res.item_name}**!",
+            title=f"coleta · {res.zone.name}",
+        )
+        embed.set_image(url=f"attachment://{ZONE_CARD_FILENAME}")
+        await interaction.followup.send(embed=embed, file=card_file)
 
     @app_commands.command(name="minerar", description="minera recursos em uma zona de mineração.")
     @app_commands.describe(zona="zona de mineração (opcional)")

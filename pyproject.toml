@@ -28,6 +28,9 @@ dev = [
 [tool.setuptools.packages.find]
 include = ["kurumi*"]
 
+[tool.setuptools.package-data]
+kurumi = ["data/*.json", "assets/**/*"]
+
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
