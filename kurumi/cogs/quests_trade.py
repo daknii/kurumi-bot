@@ -166,6 +166,7 @@ class QuestsTrade(commands.Cog):
                 embed=info_embed("\n".join(lines), title="suas missões"),
                 view=view,
             )
+            view.message = await interaction.original_response()
         else:
             await interaction.response.send_message(
                 embed=info_embed("\n".join(lines), title="suas missões")
@@ -232,6 +233,7 @@ class QuestsTrade(commands.Cog):
             ),
             view=view,
         )
+        view.message = await interaction.original_response()
 
     @loteria.command(name="ver", description="mostra o prêmio acumulado da rodada atual da loteria.")
     async def loteria_ver(self, interaction: discord.Interaction) -> None:

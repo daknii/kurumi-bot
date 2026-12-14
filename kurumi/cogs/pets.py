@@ -233,6 +233,7 @@ class Pets(commands.Cog):
         view = PetCareView(self.bot, interaction.user.id) if pet.status == "idle" else None
         if view is not None:
             await interaction.response.send_message(embed=_pet_embed(self.bot, pet), view=view)
+            view.message = await interaction.original_response()
         else:
             await interaction.response.send_message(embed=_pet_embed(self.bot, pet))
 
@@ -338,6 +339,7 @@ class Pets(commands.Cog):
             ),
             view=view,
         )
+        view.message = await interaction.original_response()
 
     @pet.command(name="duelo", description="desafia o pet ativo de outro membro para um duelo amigável.")
     @app_commands.describe(membro="adversário", aposta="aposta opcional em moedas (0 a 10000)")
@@ -362,6 +364,7 @@ class Pets(commands.Cog):
             ),
             view=view,
         )
+        view.message = await interaction.original_response()
 
     @app_commands.command(name="bestiario", description="exibe seu progresso de descoberta de espécies de pets.")
     @app_commands.guild_only()

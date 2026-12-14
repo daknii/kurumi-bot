@@ -16,12 +16,13 @@ from kurumi.ui.media import (
     fetch_image_bytes,
     validate_static_https_url,
 )
+from kurumi.ui.views import SafeModal
 
 if TYPE_CHECKING:
     from kurumi.core.bot import KurumiBot
 
 
-class ProfileEditModal(discord.ui.Modal, title="editar perfil"):
+class ProfileEditModal(SafeModal, title="editar perfil"):
     """Modal for customizing Kurumi profile bio, accent color, and banner URL."""
 
     def __init__(
@@ -79,13 +80,14 @@ class ProfileEditModal(discord.ui.Modal, title="editar perfil"):
             return
 
         bio = " ".join(self.bio_input.value.strip().split())
+        await interaction.response.defer(ephemeral=True, thinking=True)
         await self.bot.user_repo.update_profile(
             interaction.user.id,
             bio=bio,
             accent_color=color,
             banner_url=banner,
         )
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=success_embed(
                 "\n".join(
                     [

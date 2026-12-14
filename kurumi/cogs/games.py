@@ -19,6 +19,7 @@ from kurumi.services.game_service import (
     scramble_word,
 )
 from kurumi.ui.embeds import error_embed, info_embed, success_embed
+from kurumi.ui.views import SafeModal, SafeView
 
 if TYPE_CHECKING:
     from kurumi.core.bot import KurumiBot
@@ -56,7 +57,7 @@ def _hp_bar(current: int, maximum: int, width: int = 14) -> str:
 # ---------------------------------------------------------------------------
 
 
-class TriviaView(discord.ui.View):
+class TriviaView(SafeView):
     def __init__(
         self,
         bot: KurumiBot,
@@ -68,7 +69,6 @@ class TriviaView(discord.ui.View):
         self.author_id = author_id
         self.question = question
         self.answered = False
-        self.message: discord.Message | None = None
 
         labels = ["a", "b", "c", "d"]
         for idx, opt in enumerate(question.options):
@@ -91,6 +91,7 @@ class TriviaView(discord.ui.View):
             await interaction.response.defer()
             return
         self.answered = True
+        await interaction.response.defer()
 
         correct = chosen_idx == self.question.correct_idx
         result = await self.bot.game_service.record_trivia_answer(
@@ -129,7 +130,7 @@ class TriviaView(discord.ui.View):
             embed = error_embed(desc, title="trivia · errou")
 
         self.stop()
-        await interaction.response.edit_message(embed=embed, view=self)
+        await interaction.edit_original_response(embed=embed, view=self)
 
     async def on_timeout(self) -> None:
         if self.answered:
@@ -170,7 +171,7 @@ class _TriviaOptionButton(discord.ui.Button[TriviaView]):
 # ---------------------------------------------------------------------------
 
 
-class TicTacToeView(discord.ui.View):
+class TicTacToeView(SafeView):
     def __init__(
         self,
         bot: KurumiBot,
@@ -186,7 +187,6 @@ class TicTacToeView(discord.ui.View):
         self.board: list[str] = [""] * 9
         self.turn = "X"
         self.finished = False
-        self.message: discord.Message | None = None
 
         for idx in range(9):
             self.add_item(_TTTButton(idx))
@@ -233,6 +233,7 @@ class TicTacToeView(discord.ui.View):
         if winner_mark is not None:
             self.finished = True
             self._disable_all()
+            await interaction.response.defer()
             winner = self.player_x if winner_mark == "X" else self.player_o
             loser = self.player_o if winner_mark == "X" else self.player_x
             try:
@@ -253,12 +254,13 @@ class TicTacToeView(discord.ui.View):
             except KurumiError as exc:
                 embed = error_embed(exc.user_message, title="jogo da velha · erro na aposta")
             self.stop()
-            await interaction.response.edit_message(embed=embed, view=self)
+            await interaction.edit_original_response(embed=embed, view=self)
             return
 
         if all(self.board):
             self.finished = True
             self._disable_all()
+            await interaction.response.defer()
             await self.bot.game_service.record_minigame_draw(
                 self.player_x.id, self.player_o.id, "tictactoe"
             )
@@ -268,7 +270,7 @@ class TicTacToeView(discord.ui.View):
                 title="jogo da velha · empate",
             )
             self.stop()
-            await interaction.response.edit_message(embed=embed, view=self)
+            await interaction.edit_original_response(embed=embed, view=self)
             return
 
         self.turn = "O" if self.turn == "X" else "X"
@@ -317,7 +319,7 @@ class _TTTButton(discord.ui.Button[TicTacToeView]):
 # ---------------------------------------------------------------------------
 
 
-class RPSView(discord.ui.View):
+class RPSView(SafeView):
     def __init__(
         self,
         bot: KurumiBot,
@@ -330,7 +332,6 @@ class RPSView(discord.ui.View):
         self.player_b = player_b
         self.choices: dict[int, str] = {}
         self.finished = False
-        self.message: discord.Message | None = None
 
     async def _pick(self, interaction: discord.Interaction, move: str) -> None:
         if self.finished:
@@ -348,6 +349,7 @@ class RPSView(discord.ui.View):
             self.finished = True
             bot_move = random.choice(("pedra", "papel", "tesoura"))
             self._disable_all()
+            await interaction.response.defer()
             if move == bot_move:
                 await self.bot.game_service.record_minigame_draw(
                     self.player_a.id, None, "rps"
@@ -374,7 +376,7 @@ class RPSView(discord.ui.View):
                     title="pedra, papel e tesoura · derrota",
                 )
             self.stop()
-            await interaction.response.edit_message(embed=embed, view=self)
+            await interaction.edit_original_response(embed=embed, view=self)
             return
 
         if interaction.user.id in self.choices:
@@ -400,6 +402,7 @@ class RPSView(discord.ui.View):
 
         self.finished = True
         self._disable_all()
+        await interaction.response.defer()
         ma = self.choices[self.player_a.id]
         mb = self.choices[self.player_b.id]
         header = (
@@ -426,7 +429,7 @@ class RPSView(discord.ui.View):
                 title="pedra, papel e tesoura · fim",
             )
         self.stop()
-        await interaction.response.edit_message(embed=embed, view=self)
+        await interaction.edit_original_response(embed=embed, view=self)
 
     def _disable_all(self) -> None:
         for child in self.children:
@@ -463,7 +466,7 @@ class RPSView(discord.ui.View):
 # ---------------------------------------------------------------------------
 
 
-class _HangmanGuessModal(discord.ui.Modal, title="chutar letra ou palavra"):
+class _HangmanGuessModal(SafeModal, title="chutar letra ou palavra"):
     guess_input: discord.ui.TextInput[discord.ui.Modal] = discord.ui.TextInput(
         label="digite 1 letra ou a palavra inteira",
         placeholder="ex: a  ou  estrela",
@@ -479,7 +482,7 @@ class _HangmanGuessModal(discord.ui.Modal, title="chutar letra ou palavra"):
         await self._view.process_guess(interaction, str(self.guess_input.value))
 
 
-class HangmanView(discord.ui.View):
+class HangmanView(SafeView):
     def __init__(self, bot: KurumiBot, author_id: int, word: str) -> None:
         super().__init__(timeout=180.0)
         self.bot = bot
@@ -489,7 +492,6 @@ class HangmanView(discord.ui.View):
         self.wrong: list[str] = []
         self.max_wrong = 6
         self.finished = False
-        self.message: discord.Message | None = None
 
     def _masked(self) -> str:
         return " ".join(ch if ch in self.guessed else "＿" for ch in self.word)
@@ -539,6 +541,7 @@ class HangmanView(discord.ui.View):
         if all(ch in self.guessed for ch in self.word):
             self.finished = True
             self._disable_all()
+            await interaction.response.defer()
             s = await self.bot.game_service.record_minigame_win(self.author_id, "hangman")
             bonus = f" (`+{s.coins_awarded:,} moedas`)" if s.coins_awarded > 0 else ""
             embed = success_embed(
@@ -546,19 +549,20 @@ class HangmanView(discord.ui.View):
                 title="jogo da forca · vitória!",
             )
             self.stop()
-            await interaction.response.edit_message(embed=embed, view=self)
+            await interaction.edit_original_response(embed=embed, view=self)
             return
 
         if len(self.wrong) >= self.max_wrong:
             self.finished = True
             self._disable_all()
+            await interaction.response.defer()
             await self.bot.game_service.record_minigame_loss(self.author_id, "hangman")
             embed = error_embed(
                 f"suas vidas acabaram! a palavra era **{self.word}**.",
                 title="jogo da forca · fim de jogo",
             )
             self.stop()
-            await interaction.response.edit_message(embed=embed, view=self)
+            await interaction.edit_original_response(embed=embed, view=self)
             return
 
         await interaction.response.edit_message(embed=self.build_embed(), view=self)
@@ -586,11 +590,15 @@ class HangmanView(discord.ui.View):
                 ephemeral=True,
             )
             return
+        if self.finished:
+            await interaction.response.defer()
+            return
         self.finished = True
         self._disable_all()
+        await interaction.response.defer()
         await self.bot.game_service.record_minigame_loss(self.author_id, "hangman")
         self.stop()
-        await interaction.response.edit_message(
+        await interaction.edit_original_response(
             embed=error_embed(f"você desistiu! a palavra era **{self.word}**.", title="jogo da forca"),
             view=self,
         )
@@ -619,7 +627,7 @@ def _slide_row_left(row: list[int]) -> tuple[list[int], int]:
     return merged, gained
 
 
-class Game2048View(discord.ui.View):
+class Game2048View(SafeView):
     def __init__(self, bot: KurumiBot, author_id: int) -> None:
         super().__init__(timeout=180.0)
         self.bot = bot
@@ -627,7 +635,6 @@ class Game2048View(discord.ui.View):
         self.grid: list[list[int]] = [[0] * 4 for _ in range(4)]
         self.score = 0
         self.finished = False
-        self.message: discord.Message | None = None
         self._spawn()
         self._spawn()
 
@@ -712,12 +719,13 @@ class Game2048View(discord.ui.View):
         if reached_2048:
             self.finished = True
             self._disable_all()
+            await interaction.response.defer()
             s = await self.bot.game_service.record_minigame_win(
                 self.author_id, "2048", score=self.score
             )
             bonus = f" (`+{s.coins_awarded:,} moedas`)" if s.coins_awarded > 0 else ""
             self.stop()
-            await interaction.response.edit_message(
+            await interaction.edit_original_response(
                 embed=self.build_embed(f"🏆 você alcançou 2048!{bonus}"),
                 view=self,
             )
@@ -726,6 +734,7 @@ class Game2048View(discord.ui.View):
         if not self._can_move():
             self.finished = True
             self._disable_all()
+            await interaction.response.defer()
             if self.score >= 500:
                 s = await self.bot.game_service.record_minigame_win(
                     self.author_id, "2048", score=self.score
@@ -738,7 +747,7 @@ class Game2048View(discord.ui.View):
                 )
                 note = "sem movimentos disponíveis! fim de jogo."
             self.stop()
-            await interaction.response.edit_message(
+            await interaction.edit_original_response(
                 embed=self.build_embed(note), view=self
             )
             return
@@ -774,13 +783,17 @@ class Game2048View(discord.ui.View):
                 ephemeral=True,
             )
             return
+        if self.finished:
+            await interaction.response.defer()
+            return
         self.finished = True
         self._disable_all()
+        await interaction.response.defer()
         await self.bot.game_service.record_minigame_loss(
             self.author_id, "2048", score=self.score
         )
         self.stop()
-        await interaction.response.edit_message(
+        await interaction.edit_original_response(
             embed=self.build_embed("partida encerrada."), view=self
         )
 
@@ -790,7 +803,7 @@ class Game2048View(discord.ui.View):
 # ---------------------------------------------------------------------------
 
 
-class MinesweeperView(discord.ui.View):
+class MinesweeperView(SafeView):
     def __init__(self, bot: KurumiBot, author_id: int, num_mines: int = 4) -> None:
         super().__init__(timeout=180.0)
         self.bot = bot
@@ -799,7 +812,6 @@ class MinesweeperView(discord.ui.View):
         self.mines: set[tuple[int, int]] = set()
         self.revealed: set[tuple[int, int]] = set()
         self.finished = False
-        self.message: discord.Message | None = None
 
         for r in range(5):
             for c in range(5):
@@ -867,9 +879,10 @@ class MinesweeperView(discord.ui.View):
         if (r, c) in self.mines:
             self.finished = True
             self._sync_buttons(reveal_mines=True)
+            await interaction.response.defer()
             await self.bot.game_service.record_minigame_loss(self.author_id, "minesweeper")
             self.stop()
-            await interaction.response.edit_message(
+            await interaction.edit_original_response(
                 embed=error_embed("boom! 💥 você pisou em uma mina!", title="campo minado · fim de jogo"),
                 view=self,
             )
@@ -880,12 +893,13 @@ class MinesweeperView(discord.ui.View):
         if len(self.revealed) >= safe_total:
             self.finished = True
             self._sync_buttons(reveal_mines=True)
+            await interaction.response.defer()
             s = await self.bot.game_service.record_minigame_win(
                 self.author_id, "minesweeper", score=safe_total
             )
             bonus = f" (`+{s.coins_awarded:,} moedas`)" if s.coins_awarded > 0 else ""
             self.stop()
-            await interaction.response.edit_message(
+            await interaction.edit_original_response(
                 embed=success_embed(
                     f"🏆 você limpou todas as `{safe_total}` casas seguras!{bonus}",
                     title="campo minado · vitória!",
@@ -924,7 +938,7 @@ class _MineButton(discord.ui.Button[MinesweeperView]):
 # ---------------------------------------------------------------------------
 
 
-class _ScrambleModal(discord.ui.Modal, title="descobrir palavra embaralhada"):
+class _ScrambleModal(SafeModal, title="descobrir palavra embaralhada"):
     answer: discord.ui.TextInput[discord.ui.Modal] = discord.ui.TextInput(
         label="qual é a palavra?",
         placeholder="digite a palavra correta...",
@@ -940,14 +954,13 @@ class _ScrambleModal(discord.ui.Modal, title="descobrir palavra embaralhada"):
         await self._view.submit_answer(interaction, str(self.answer.value))
 
 
-class ScrambleView(discord.ui.View):
+class ScrambleView(SafeView):
     def __init__(self, bot: KurumiBot, word: str, scrambled: str) -> None:
         super().__init__(timeout=30.0)
         self.bot = bot
         self.word = word.lower()
         self.scrambled = scrambled
         self.solved = False
-        self.message: discord.Message | None = None
 
     async def submit_answer(self, interaction: discord.Interaction, guess: str) -> None:
         if self.solved:
@@ -968,12 +981,13 @@ class ScrambleView(discord.ui.View):
         for child in self.children:
             if isinstance(child, discord.ui.Button):
                 child.disabled = True
+        await interaction.response.defer()
         s = await self.bot.game_service.record_minigame_win(
             interaction.user.id, "scramble"
         )
         bonus = f" (`+{s.coins_awarded:,} moedas`)" if s.coins_awarded > 0 else ""
         self.stop()
-        await interaction.response.edit_message(
+        await interaction.edit_original_response(
             embed=success_embed(
                 f"🏆 {interaction.user.mention} desembaralhou **{self.word}** primeiro!{bonus}",
                 title="embaralhar · resolvido!",
@@ -1011,13 +1025,12 @@ class ScrambleView(discord.ui.View):
 # ---------------------------------------------------------------------------
 
 
-class TreasureChestView(discord.ui.View):
+class TreasureChestView(SafeView):
     def __init__(self, bot: KurumiBot) -> None:
         super().__init__(timeout=60.0)
         self.bot = bot
         self.drop_id = f"chest_{uuid.uuid4().hex[:10]}"
         self.claimed = False
-        self.message: discord.Message | None = None
 
     @discord.ui.button(label="abrir baú", emoji="🎁", style=discord.ButtonStyle.success)
     async def btn_claim(self, interaction: discord.Interaction, btn: discord.ui.Button[TreasureChestView]) -> None:
@@ -1027,12 +1040,13 @@ class TreasureChestView(discord.ui.View):
                 ephemeral=True,
             )
             return
+        await interaction.response.defer()
         try:
             reward = await self.bot.game_service.claim_treasure_chest(
                 interaction.user.id, self.drop_id
             )
         except KurumiError as exc:
-            await interaction.response.send_message(
+            await interaction.followup.send(
                 embed=error_embed(exc.user_message),
                 ephemeral=True,
             )
@@ -1042,7 +1056,7 @@ class TreasureChestView(discord.ui.View):
         btn.disabled = True
         item_txt = f" + `1x {reward.item_name}`" if reward.item_name else ""
         self.stop()
-        await interaction.response.edit_message(
+        await interaction.edit_original_response(
             embed=success_embed(
                 f"🎁 {interaction.user.mention} abriu o baú misterioso e recebeu **`+{reward.coins:,} moedas`**{item_txt}!",
                 title="baú do tesouro · resgatado",
@@ -1065,7 +1079,7 @@ class TreasureChestView(discord.ui.View):
                 )
 
 
-class RaidBossView(discord.ui.View):
+class RaidBossView(SafeView):
     def __init__(
         self,
         bot: KurumiBot,
@@ -1085,7 +1099,6 @@ class RaidBossView(discord.ui.View):
         self.damage_by_user: dict[int, int] = {}
         self._last_hit: dict[int, float] = {}
         self.settled = False
-        self.message: discord.Message | None = None
 
     def build_embed(self, last_action: str | None = None) -> discord.Embed:
         bar = _hp_bar(self.current_hp, self.max_hp)
@@ -1123,8 +1136,11 @@ class RaidBossView(discord.ui.View):
             )
             return
         self._last_hit[uid] = now
+        await interaction.response.defer()
 
         active_pet = await self.bot.pet_repo.get_active_pet(uid)
+        if self.settled:
+            return
         if active_pet is not None:
             base_dmg = max(16, active_pet.total_atk + random.randint(6, 18))
             pet_label = active_pet.nickname or active_pet.species_id
@@ -1141,7 +1157,7 @@ class RaidBossView(discord.ui.View):
             await self._finish(interaction, defeated=True)
             return
 
-        await interaction.response.edit_message(
+        await interaction.edit_original_response(
             embed=self.build_embed(action), view=self
         )
 
@@ -1183,7 +1199,7 @@ class RaidBossView(discord.ui.View):
             )
 
         if interaction is not None:
-            await interaction.response.edit_message(embed=embed, view=self)
+            await interaction.edit_original_response(embed=embed, view=self)
         elif self.message is not None:
             with contextlib.suppress(discord.HTTPException):
                 await self.message.edit(embed=embed, view=self)

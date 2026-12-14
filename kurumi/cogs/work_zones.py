@@ -28,6 +28,7 @@ class _ShiftAnswerButton(discord.ui.Button["WorkShiftView"]):
             )
             return
 
+        await interaction.response.defer()
         res = await view.bot.activity_service.complete_shift(
             view.user_id, won=self.is_correct
         )
@@ -44,7 +45,7 @@ class _ShiftAnswerButton(discord.ui.Button["WorkShiftView"]):
                 f"pagamento · `+{res.coins_earned:,} moedas` · sequência reiniciada · nv. profissão · `{res.job_level}`",
                 title="turno finalizado",
             )
-        await interaction.response.edit_message(embed=embed, view=None)
+        await interaction.edit_original_response(embed=embed, view=None)
 
 
 class WorkShiftView(SafeView):
@@ -130,6 +131,7 @@ class WorkZones(commands.Cog):
             ),
             view=view,
         )
+        view.message = await interaction.original_response()
 
     @trabalhar.command(name="status", description="exibe seu progresso na profissão atual.")
     async def trabalhar_status(self, interaction: discord.Interaction) -> None:

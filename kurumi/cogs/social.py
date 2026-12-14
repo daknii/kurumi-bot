@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import re
+from typing import TYPE_CHECKING, cast
 
 import aiohttp
 import discord
@@ -9,7 +10,7 @@ from discord.ext import commands
 
 from kurumi.ui.embeds import error_embed, info_embed, success_embed
 from kurumi.ui.media import create_safe_http_session
-from kurumi.ui.views import SafeView
+from kurumi.ui.views import SafeView, handle_interaction_error
 
 if TYPE_CHECKING:
     from kurumi.core.bot import KurumiBot
@@ -71,6 +72,76 @@ class ReturnInteractionView(SafeView):
         await interaction.followup.send(embed=embed)
 
 
+class MarriageProposalButton(
+    discord.ui.DynamicItem[discord.ui.Button[discord.ui.View]],
+    template=r"kurumi:marry:(?P<proposer_id>[0-9]+):(?P<target_id>[0-9]+):(?P<action>accept|decline)",
+):
+    """Persistent accept/decline button for marriage proposals across bot restarts."""
+
+    def __init__(self, proposer_id: int, target_id: int, action: str) -> None:
+        label = "aceitar" if action == "accept" else "recusar"
+        style = (
+            discord.ButtonStyle.success
+            if action == "accept"
+            else discord.ButtonStyle.danger
+        )
+        super().__init__(
+            discord.ui.Button(
+                label=label,
+                style=style,
+                custom_id=f"kurumi:marry:{proposer_id}:{target_id}:{action}",
+            )
+        )
+        self.proposer_id = proposer_id
+        self.target_id = target_id
+        self.action = action
+
+    @classmethod
+    async def from_custom_id(
+        cls,
+        _interaction: discord.Interaction,
+        _item: discord.ui.Item[discord.ui.View],
+        match: re.Match[str],
+    ) -> MarriageProposalButton:
+        return cls(
+            int(match.group("proposer_id")),
+            int(match.group("target_id")),
+            match.group("action"),
+        )
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        try:
+            if interaction.user.id != self.target_id:
+                await interaction.response.send_message(
+                    embed=error_embed("apenas quem recebeu o pedido pode responder."),
+                    ephemeral=True,
+                )
+                return
+
+            bot = cast("KurumiBot", interaction.client)
+            await interaction.response.defer()
+            if self.action == "accept":
+                await bot.social_service.accept_marriage(self.proposer_id, self.target_id)
+                embed = success_embed(
+                    f"<@{self.proposer_id}> e <@{self.target_id}> agora estão casados!\n"
+                    "uma **árvore do amor** foi plantada — use `/arvore` para cuidar dela juntos.",
+                    title="disseram sim!",
+                )
+            else:
+                await bot.social_service.decline_marriage(self.proposer_id, self.target_id)
+                embed = info_embed(
+                    f"<@{self.target_id}> recusou o pedido de casamento de <@{self.proposer_id}>.",
+                    title="pedido recusado",
+                )
+            await interaction.edit_original_response(embed=embed, view=None)
+        except Exception as exc:
+            await handle_interaction_error(
+                interaction,
+                exc,
+                f"DynamicItem MarriageProposalButton(proposer={self.proposer_id}, target={self.target_id}, action={self.action})",
+            )
+
+
 class MarriageProposalView(SafeView):
     """Accept / Decline buttons for a marriage proposal."""
 
@@ -79,53 +150,8 @@ class MarriageProposalView(SafeView):
         self.bot = bot
         self.proposer_id = proposer_id
         self.target_id = target_id
-
-    @discord.ui.button(label="aceitar", style=discord.ButtonStyle.success)
-    async def accept_btn(
-        self,
-        interaction: discord.Interaction,
-        _button: discord.ui.Button[MarriageProposalView],
-    ) -> None:
-        if interaction.user.id != self.target_id:
-            await interaction.response.send_message(
-                embed=error_embed("apenas quem recebeu o pedido pode responder."),
-                ephemeral=True,
-            )
-            return
-        await interaction.response.defer()
-        await self.bot.social_service.accept_marriage(self.proposer_id, self.target_id)
-        self.stop()
-        await interaction.edit_original_response(
-            embed=success_embed(
-                f"<@{self.proposer_id}> e <@{self.target_id}> agora estão casados!\n"
-                "uma **árvore do amor** foi plantada — use `/arvore` para cuidar dela juntos.",
-                title="disseram sim!",
-            ),
-            view=None,
-        )
-
-    @discord.ui.button(label="recusar", style=discord.ButtonStyle.danger)
-    async def decline_btn(
-        self,
-        interaction: discord.Interaction,
-        _button: discord.ui.Button[MarriageProposalView],
-    ) -> None:
-        if interaction.user.id != self.target_id:
-            await interaction.response.send_message(
-                embed=error_embed("apenas quem recebeu o pedido pode responder."),
-                ephemeral=True,
-            )
-            return
-        await interaction.response.defer()
-        await self.bot.social_service.decline_marriage(self.proposer_id, self.target_id)
-        self.stop()
-        await interaction.edit_original_response(
-            embed=info_embed(
-                f"<@{self.target_id}> recusou o pedido de casamento de <@{self.proposer_id}>.",
-                title="pedido recusado",
-            ),
-            view=None,
-        )
+        self.add_item(MarriageProposalButton(proposer_id, target_id, "accept"))
+        self.add_item(MarriageProposalButton(proposer_id, target_id, "decline"))
 
 
 class LoveTreeView(SafeView):
@@ -236,7 +262,7 @@ class Social(commands.Cog):
             action_type=acao.value,
             return_label=res.return_label,
         )
-        await interaction.followup.send(embed=embed, view=view)
+        view.message = await interaction.followup.send(embed=embed, view=view, wait=True)
 
     @app_commands.command(name="act", description="expressa uma ação ou emoção individual com gif de anime.")
     @app_commands.describe(acao="ação ou emoção")
@@ -373,6 +399,7 @@ class Social(commands.Cog):
         )
         view = LoveTreeView(self.bot, user_a=marriage.user_a, user_b=marriage.user_b)
         await interaction.response.send_message(embed=embed, view=view)
+        view.message = await interaction.original_response()
 
     @app_commands.command(name="ship", description="calcula a compatibilidade entre dois membros.")
     @app_commands.describe(membro1="primeiro membro", membro2="segundo membro (opcional)")

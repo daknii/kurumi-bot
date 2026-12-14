@@ -233,6 +233,21 @@ class KurumiBot(commands.Bot):
                 except Exception:
                     logger.exception("Failed to load cog: %s", extension)
 
+        from kurumi.cogs.community import (
+            GiveawayJoinButton,
+            PollVoteButton,
+            SuggestionActionButton,
+        )
+        from kurumi.cogs.social import MarriageProposalButton
+
+        self.add_dynamic_items(
+            GiveawayJoinButton,
+            SuggestionActionButton,
+            PollVoteButton,
+            MarriageProposalButton,
+        )
+        logger.info("Registered persistent dynamic button items.")
+
         self._outbox_dispatcher.start()
 
         env_override = {

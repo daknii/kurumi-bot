@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import logging
 import re
 from collections.abc import AsyncIterator, Sequence
-from contextlib import asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager
 from pathlib import Path
 from typing import Any
 
@@ -10,9 +11,29 @@ import asyncpg
 
 from kurumi.core.errors import KurumiError
 
+logger = logging.getLogger("kurumi.db.pg_engine")
+
+DEFAULT_PG_MAX_INACTIVE_LIFETIME = 240.0
+DEFAULT_PG_STATEMENT_CACHE_SIZE = 0
+
 _INSERT_OR_IGNORE_RE = re.compile(r"(?is)^\s*INSERT\s+OR\s+IGNORE\s+INTO\s+")
 _STRFTIME_NOW_RE = re.compile(r"strftime\s*\(\s*'%Y-%m-%dT%H:%M:%fZ'\s*,\s*'now'\s*\)", re.IGNORECASE)
 _PG_UTC_NOW = "to_char(NOW() AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"')"
+
+
+def _is_transient_conn_error(exc: BaseException) -> bool:
+    """Return True for dropped/stale connection errors safe to retry on a fresh pooled connection."""
+    if isinstance(
+        exc,
+        (
+            asyncpg.ConnectionDoesNotExistError,
+            asyncpg.CannotConnectNowError,
+            ConnectionResetError,
+            BrokenPipeError,
+        ),
+    ):
+        return True
+    return isinstance(exc, asyncpg.InterfaceError) and "closed" in str(exc).lower()
 
 
 def translate_sql_to_postgres(sql: str) -> str:
@@ -120,8 +141,19 @@ class PgConnectionAdapter:
             return await self._run_on_conn(self._conn, pg_sql, params, is_query)
 
         assert self._pool is not None
-        async with self._pool.acquire() as acquired:
-            return await self._run_on_conn(acquired, pg_sql, params, is_query)
+        for attempt in range(2):
+            try:
+                async with self._pool.acquire() as acquired:
+                    return await self._run_on_conn(acquired, pg_sql, params, is_query)
+            except Exception as exc:
+                if attempt == 0 and _is_transient_conn_error(exc):
+                    logger.warning(
+                        "Transient PostgreSQL connection error on query; retrying once: %s",
+                        exc,
+                    )
+                    continue
+                raise
+        raise AssertionError("unreachable")
 
     @staticmethod
     async def _run_on_conn(
@@ -158,9 +190,11 @@ class PostgresDatabase:
             return
         self._pool = await asyncpg.create_pool(
             dsn=self.database_url,
-            min_size=1,
+            min_size=0,
             max_size=8,
             command_timeout=15.0,
+            max_inactive_connection_lifetime=DEFAULT_PG_MAX_INACTIVE_LIFETIME,
+            statement_cache_size=DEFAULT_PG_STATEMENT_CACHE_SIZE,
         )
 
     async def close(self) -> None:
@@ -172,8 +206,31 @@ class PostgresDatabase:
     async def transaction(self) -> AsyncIterator[PgConnectionAdapter]:
         if self._pool is None:
             raise RuntimeError("PostgreSQL pool is not initialized. Call connect() first.")
-        async with self._pool.acquire() as raw_conn, raw_conn.transaction():
+        stack = AsyncExitStack()
+        raw_conn: Any = None
+        for attempt in range(2):
+            try:
+                raw_conn = await stack.enter_async_context(self._pool.acquire())
+                await stack.enter_async_context(raw_conn.transaction())
+                break
+            except Exception as exc:
+                await stack.aclose()
+                stack = AsyncExitStack()
+                if attempt == 0 and _is_transient_conn_error(exc):
+                    logger.warning(
+                        "Transient PostgreSQL error starting transaction; retrying once: %s",
+                        exc,
+                    )
+                    continue
+                raise
+
+        try:
             yield PgConnectionAdapter(conn=raw_conn)
+        except BaseException as exc:
+            if not await stack.__aexit__(type(exc), exc, exc.__traceback__):
+                raise
+        else:
+            await stack.__aexit__(None, None, None)
 
     async def create_verified_backup(
         self,
