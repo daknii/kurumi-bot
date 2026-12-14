@@ -74,33 +74,10 @@ class MarriageProposalView(SafeView):
     """Accept / Decline buttons for a marriage proposal."""
 
     def __init__(self, bot: KurumiBot, *, proposer_id: int, target_id: int) -> None:
-        super().__init__(timeout=300.0)
+        super().__init__(timeout=None)
         self.bot = bot
         self.proposer_id = proposer_id
         self.target_id = target_id
-        self.message: discord.Message | None = None
-
-    async def on_timeout(self) -> None:
-        for item in self.children:
-            if isinstance(item, discord.ui.Button):
-                item.disabled = True
-        try:
-            await self.bot.social_service.expire_marriage_proposal(
-                self.proposer_id, self.target_id
-            )
-        except Exception:
-            pass
-        if self.message is not None:
-            try:
-                await self.message.edit(
-                    embed=info_embed(
-                        f"o pedido de casamento de <@{self.proposer_id}> para <@{self.target_id}> expirou.",
-                        title="pedido expirado",
-                    ),
-                    view=self,
-                )
-            except discord.HTTPException:
-                pass
 
     @discord.ui.button(label="aceitar", style=discord.ButtonStyle.success)
     async def accept_btn(
@@ -322,7 +299,7 @@ class Social(commands.Cog):
         await self.bot.social_service.propose_marriage(interaction.user.id, membro.id)
         view = MarriageProposalView(self.bot, proposer_id=interaction.user.id, target_id=membro.id)
         try:
-            msg = await interaction.followup.send(
+            await interaction.followup.send(
                 content=membro.mention,
                 embed=info_embed(
                     f"{interaction.user.mention} pediu {membro.mention} em casamento!\n"
@@ -330,14 +307,24 @@ class Social(commands.Cog):
                     title="pedido de casamento",
                 ),
                 view=view,
-                wait=True,
             )
-            view.message = msg
         except Exception:
             await self.bot.social_service.expire_marriage_proposal(
                 interaction.user.id, membro.id
             )
             raise
+
+    @app_commands.command(name="cancelar-casar", description="cancela um pedido de casamento pendente.")
+    @app_commands.describe(membro="membro do pedido pendente")
+    @app_commands.guild_only()
+    async def cancelar_casar(self, interaction: discord.Interaction, membro: discord.Member) -> None:
+        await self.bot.social_service.cancel_marriage_proposal(interaction.user.id, membro.id)
+        await interaction.response.send_message(
+            embed=info_embed(
+                f"o pedido de casamento entre {interaction.user.mention} e {membro.mention} foi cancelado.",
+                title="pedido cancelado",
+            )
+        )
 
     @app_commands.command(name="divorciar", description="encerra um casamento ativo com outro membro.")
     @app_commands.describe(membro="parceiro(a) atual")

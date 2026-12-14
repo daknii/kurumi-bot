@@ -283,6 +283,13 @@ class SocialService:
         async with self._db.transaction() as conn:
             await self._repo.set_marriage_status_in_tx(conn, existing.id, "declined")
 
+    async def cancel_marriage_proposal(self, user_id: int, target_id: int) -> None:
+        existing = await self._repo.get_marriage_between(user_id, target_id)
+        if existing is None or existing.status != "pending":
+            raise ResourceNotFoundError("nenhum pedido de casamento pendente encontrado.")
+        async with self._db.transaction() as conn:
+            await self._repo.set_marriage_status_in_tx(conn, existing.id, "declined")
+
     async def expire_marriage_proposal(self, proposer_id: int, target_id: int) -> bool:
         existing = await self._repo.get_marriage_between(proposer_id, target_id)
         if existing is None or existing.status != "pending":

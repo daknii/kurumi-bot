@@ -91,11 +91,11 @@ async def test_marriage_proposal_reopen_and_expire(
     second_id = await svc.propose_marriage(10, 20)
     assert second_id == first_id
 
-    # Expiring a pending proposal marks it declined and returns True once
-    assert await svc.expire_marriage_proposal(10, 20) is True
+    # Canceling a pending proposal marks it declined
+    await svc.cancel_marriage_proposal(10, 20)
     assert await svc.expire_marriage_proposal(10, 20) is False
 
-    # Can propose and accept again after expiration
+    # Can propose and accept again after cancellation
     await svc.propose_marriage(20, 10)
     marriage = await svc.accept_marriage(20, 10)
     assert marriage.status == "married"
