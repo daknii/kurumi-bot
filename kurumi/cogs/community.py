@@ -41,9 +41,10 @@ class GiveawayJoinView(SafeView):
         interaction: discord.Interaction,
         _button: discord.ui.Button[GiveawayJoinView],
     ) -> None:
+        await interaction.response.defer(ephemeral=True)
         gw = await self.bot.community_repo.get_giveaway(self.giveaway_id)
         if gw is None or gw.status != "active":
-            await interaction.response.send_message(
+            await interaction.followup.send(
                 embed=error_embed("este sorteio já foi encerrado."), ephemeral=True
             )
             return
@@ -56,7 +57,7 @@ class GiveawayJoinView(SafeView):
             if joined
             else f"você saiu do sorteio **#{self.giveaway_id}**. participantes: `{total}`."
         )
-        await interaction.response.send_message(embed=info_embed(status_msg), ephemeral=True)
+        await interaction.followup.send(embed=info_embed(status_msg), ephemeral=True)
 
 
 class SuggestionVoteView(SafeView):
@@ -77,12 +78,13 @@ class SuggestionVoteView(SafeView):
             title=f"sugestão #{sug.id}",
             footer=f"autor id · {sug.author_id}",
         )
-        await interaction.response.edit_message(embed=embed, view=self)
+        await interaction.edit_original_response(embed=embed, view=self)
 
     @discord.ui.button(label="aprovar ideia", style=discord.ButtonStyle.success, emoji="👍")
     async def upvote(
         self, interaction: discord.Interaction, _btn: discord.ui.Button[SuggestionVoteView]
     ) -> None:
+        await interaction.response.defer()
         ups, downs = await self.bot.community_repo.vote_suggestion(
             self.suggestion_id, interaction.user.id, 1
         )
@@ -92,6 +94,7 @@ class SuggestionVoteView(SafeView):
     async def downvote(
         self, interaction: discord.Interaction, _btn: discord.ui.Button[SuggestionVoteView]
     ) -> None:
+        await interaction.response.defer()
         ups, downs = await self.bot.community_repo.vote_suggestion(
             self.suggestion_id, interaction.user.id, -1
         )
@@ -101,15 +104,16 @@ class SuggestionVoteView(SafeView):
     async def staff_approve(
         self, interaction: discord.Interaction, _btn: discord.ui.Button[SuggestionVoteView]
     ) -> None:
+        await interaction.response.defer()
         if not await is_staff_member(self.bot.guild_repo, interaction.guild, interaction.user):
-            await interaction.response.send_message(
+            await interaction.followup.send(
                 embed=error_embed("apenas a staff pode aprovar sugestões."), ephemeral=True
             )
             return
         await self.bot.community_repo.update_suggestion_status(self.suggestion_id, "approved")
         sug = await self.bot.community_repo.get_suggestion(self.suggestion_id)
         if sug:
-            await interaction.response.edit_message(
+            await interaction.edit_original_response(
                 embed=success_embed(
                     f"{sug.content}\n\nstatus · `aprovada por {interaction.user.display_name.lower()}`",
                     title=f"sugestão #{sug.id}",
@@ -121,15 +125,16 @@ class SuggestionVoteView(SafeView):
     async def staff_reject(
         self, interaction: discord.Interaction, _btn: discord.ui.Button[SuggestionVoteView]
     ) -> None:
+        await interaction.response.defer()
         if not await is_staff_member(self.bot.guild_repo, interaction.guild, interaction.user):
-            await interaction.response.send_message(
+            await interaction.followup.send(
                 embed=error_embed("apenas a staff pode recusar sugestões."), ephemeral=True
             )
             return
         await self.bot.community_repo.update_suggestion_status(self.suggestion_id, "rejected")
         sug = await self.bot.community_repo.get_suggestion(self.suggestion_id)
         if sug:
-            await interaction.response.edit_message(
+            await interaction.edit_original_response(
                 embed=error_embed(
                     f"{sug.content}\n\nstatus · `recusada por {interaction.user.display_name.lower()}`",
                     title=f"sugestão #{sug.id}",
@@ -146,9 +151,10 @@ class PollVoteButton(discord.ui.Button["PollVoteView"]):
     async def callback(self, interaction: discord.Interaction) -> None:
         assert self.view is not None
         view = self.view
+        await interaction.response.defer()
         poll = await view.bot.community_repo.get_poll(view.poll_id)
         if poll is None or poll.status != "active":
-            await interaction.response.send_message(
+            await interaction.followup.send(
                 embed=error_embed("esta enquete já foi encerrada."), ephemeral=True
             )
             return
@@ -164,7 +170,7 @@ class PollVoteButton(discord.ui.Button["PollVoteView"]):
             f"`{i + 1}.` {opt} — `{tally.get(i, 0)} voto(s)`"
             for i, opt in enumerate(poll.options)
         ]
-        await interaction.response.edit_message(
+        await interaction.edit_original_response(
             embed=info_embed(
                 "\n".join(lines),
                 title=f"enquete #{poll.id} · {poll.question.lower()}",

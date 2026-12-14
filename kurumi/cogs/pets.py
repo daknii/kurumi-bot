@@ -57,8 +57,9 @@ class PetCareView(SafeView):
     async def _do_care(self, interaction: discord.Interaction, action: str) -> None:
         if not await self._guard(interaction):
             return
+        await interaction.response.defer()
         res = await self.bot.pet_service.care_pet(self.owner_id, action)
-        await interaction.response.edit_message(embed=_pet_embed(self.bot, res.pet), view=self)
+        await interaction.edit_original_response(embed=_pet_embed(self.bot, res.pet), view=self)
 
     @discord.ui.button(label="alimentar", style=discord.ButtonStyle.success)
     async def feed_btn(
@@ -85,6 +86,7 @@ class PetCareView(SafeView):
         if not await self._guard(interaction):
             return
         assert interaction.guild is not None
+        await interaction.response.defer()
         exp_id, _ = await self.bot.pet_service.start_solo_exploration(
             guild_id=interaction.guild.id,
             channel_id=interaction.channel_id or 0,
@@ -92,7 +94,7 @@ class PetCareView(SafeView):
         )
         pet = await self.bot.pet_repo.get_active_pet(self.owner_id)
         if pet:
-            await interaction.response.edit_message(embed=_pet_embed(self.bot, pet), view=None)
+            await interaction.edit_original_response(embed=_pet_embed(self.bot, pet), view=None)
         await interaction.followup.send(
             embed=success_embed(
                 f"exploração solo `#{exp_id}` iniciada! seu pet voltará em `20 minutos` com recompensas."
@@ -112,10 +114,11 @@ class GroupAdventureLobbyView(SafeView):
     async def join_btn(
         self, interaction: discord.Interaction, _btn: discord.ui.Button[GroupAdventureLobbyView]
     ) -> None:
+        await interaction.response.defer(thinking=True)
         count = await self.bot.pet_service.join_group_lobby(
             self.expedition_id, interaction.user.id
         )
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=success_embed(
                 f"{interaction.user.mention} entrou na aventura `#{self.expedition_id}`! grupo: `{count}/6`."
             )
@@ -125,9 +128,10 @@ class GroupAdventureLobbyView(SafeView):
     async def start_btn(
         self, interaction: discord.Interaction, _btn: discord.ui.Button[GroupAdventureLobbyView]
     ) -> None:
+        await interaction.response.defer()
         await self.bot.pet_service.start_group_adventure(self.expedition_id, interaction.user.id)
         self.stop()
-        await interaction.response.edit_message(
+        await interaction.edit_original_response(
             embed=success_embed(
                 f"aventura em grupo `#{self.expedition_id}` iniciada! o grupo retornará em `45 minutos` com bônus de equipe.",
                 title="🐾 aventura em andamento",
@@ -153,12 +157,13 @@ class PetDuelAcceptView(SafeView):
                 embed=error_embed("apenas o membro desafiado pode aceitar."), ephemeral=True
             )
             return
+        await interaction.response.defer()
         res = await self.bot.pet_service.duel_pets(
             self.challenger_id, self.target_id, wager=self.wager
         )
         self.stop()
         wager_line = f"\naposta transferida · `{res.wager:,} moedas`" if res.wager > 0 else ""
-        await interaction.response.edit_message(
+        await interaction.edit_original_response(
             embed=success_embed(
                 f"vencedor · <@{res.winner_id}> ({res.winner_pet_name})\n"
                 f"adversário · <@{res.loser_id}> ({res.loser_pet_name})\n"

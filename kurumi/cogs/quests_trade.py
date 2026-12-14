@@ -28,14 +28,15 @@ class QuestClaimView(SafeView):
                 embed=error_embed("apenas o dono destas missões pode resgatar."), ephemeral=True
             )
             return
+        await interaction.response.defer()
         summary = await self.bot.quest_service.claim_completed(self.user_id)
         if summary.claimed_count == 0:
-            await interaction.response.send_message(
+            await interaction.followup.send(
                 embed=info_embed("nenhuma missão concluída para resgatar ainda."), ephemeral=True
             )
             return
         self.claim_btn.disabled = True
-        await interaction.response.edit_message(view=self)
+        await interaction.edit_original_response(view=self)
         await interaction.followup.send(
             embed=success_embed(
                 f"você resgatou `{summary.claimed_count}` missão(ões)!\n"
@@ -92,6 +93,7 @@ class TradeEscrowView(SafeView):
             )
             return
 
+        await interaction.response.defer()
         await self.bot.activity_service.execute_trade(
             user_a=self.user_a,
             user_b=self.user_b,
@@ -103,7 +105,7 @@ class TradeEscrowView(SafeView):
             qty_b=self.qty_b,
         )
         self.stop()
-        await interaction.response.edit_message(
+        await interaction.edit_original_response(
             embed=success_embed(
                 f"troca entre <@{self.user_a}> e <@{self.user_b}> concluída com sucesso!",
                 title="troca finalizada",

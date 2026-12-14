@@ -49,6 +49,7 @@ class ReturnInteractionView(SafeView):
             )
             return
 
+        await interaction.response.defer()
         res = await self.bot.social_service.perform_interaction(
             actor_id=self.target_id,
             target_id=self.actor_id,
@@ -66,7 +67,7 @@ class ReturnInteractionView(SafeView):
             embed.set_image(url=res.gif_url)
 
         self.return_btn.disabled = True
-        await interaction.response.edit_message(view=self)
+        await interaction.edit_original_response(view=self)
         await interaction.followup.send(embed=embed)
 
 
@@ -91,9 +92,10 @@ class MarriageProposalView(SafeView):
                 ephemeral=True,
             )
             return
+        await interaction.response.defer()
         await self.bot.social_service.accept_marriage(self.proposer_id, self.target_id)
         self.stop()
-        await interaction.response.edit_message(
+        await interaction.edit_original_response(
             embed=success_embed(
                 f"<@{self.proposer_id}> e <@{self.target_id}> agora estão casados!\n"
                 "uma **árvore do amor** foi plantada — use `/arvore` para cuidar dela juntos.",
@@ -114,9 +116,10 @@ class MarriageProposalView(SafeView):
                 ephemeral=True,
             )
             return
+        await interaction.response.defer()
         await self.bot.social_service.decline_marriage(self.proposer_id, self.target_id)
         self.stop()
-        await interaction.response.edit_message(
+        await interaction.edit_original_response(
             embed=info_embed(
                 f"<@{self.target_id}> recusou o pedido de casamento de <@{self.proposer_id}>.",
                 title="pedido recusado",
@@ -146,10 +149,11 @@ class LoveTreeView(SafeView):
                 ephemeral=True,
             )
             return
+        await interaction.response.defer(thinking=True)
         res = await self.bot.social_service.water_love_tree(interaction.user.id)
         note = "ambos regaram hoje! (+50 xp)" if res.both_watered_today else "falta seu par regar hoje (+25 xp)."
         lvl_note = f"\n✨ a árvore subiu para o **nível {res.tree.level}**!" if res.leveled_up else ""
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=success_embed(
                 f"{interaction.user.mention} regou **{res.tree.name}**!\n"
                 f"nível · `{res.tree.level}` · xp · `{res.tree.xp}/100`\n{note}{lvl_note}",
