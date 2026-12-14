@@ -48,5 +48,15 @@
     "target": 12,
     "reward_coins": 1000,
     "reward_xp": 150
+  },
+  {
+    "quest_id": "daily_pet_care",
+    "period_type": "daily",
+    "name": "carinho no pet",
+    "description": "cuide do seu pet 2 vezes usando /pet ver.",
+    "trigger_event": "pet.cared",
+    "target": 2,
+    "reward_coins": 200,
+    "reward_xp": 30
   }
 ]

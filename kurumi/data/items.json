@@ -207,5 +207,60 @@
     "usable": false,
     "effect": "none",
     "effect_value": null
+  },
+  {
+    "item_id": "ovo_basico",
+    "name": "ovo básico",
+    "description": "pode chocar pets comuns, incomuns ou raros usando /ovo incubar.",
+    "category": "consumable",
+    "price": 500,
+    "in_shop": true,
+    "usable": false,
+    "effect": "none",
+    "effect_value": null
+  },
+  {
+    "item_id": "ovo_mistico",
+    "name": "ovo místico",
+    "description": "ovo raro com chance de pets raros, épicos e lendários (/ovo incubar).",
+    "category": "consumable",
+    "price": 1800,
+    "in_shop": true,
+    "usable": false,
+    "effect": "none",
+    "effect_value": null
+  },
+  {
+    "item_id": "incubadora",
+    "name": "incubadora",
+    "description": "necessária para chocar qualquer ovo em /ovo incubar.",
+    "category": "consumable",
+    "price": 250,
+    "in_shop": true,
+    "usable": false,
+    "effect": "none",
+    "effect_value": null
+  },
+  {
+    "item_id": "petisco_pet",
+    "name": "petisco especial",
+    "description": "usado para alimentar seu pet ativo e dar xp extra.",
+    "category": "consumable",
+    "price": 120,
+    "in_shop": true,
+    "usable": false,
+    "effect": "none",
+    "effect_value": null
+  },
+  {
+    "item_id": "estrela_ascensao",
+    "name": "estrela de ascensão",
+    "description": "forjada em /craft para aumentar o limite de nível do seu pet (/pet ascender).",
+    "category": "upgrade",
+    "price": 0,
+    "in_shop": false,
+    "usable": false,
+    "effect": "none",
+    "effect_value": null
   }
 ]

@@ -50,6 +50,7 @@ class KurumiProfileCardData:
     wallet_coins: int
     bank_coins: int
     daily_streak: int
+    active_pet_label: str = ""
     achievements: list[str] = field(default_factory=list)
     avatar_bytes: bytes | None = None
     banner_bytes: bytes | None = None
@@ -201,7 +202,10 @@ def render_profile_card(data: KurumiProfileCardData) -> io.BytesIO:
 
     name_text = _truncate(draw, data.display_name.lower(), font_name, max(140.0, pill_x - header_x - 16))
     draw.text((header_x, 148), name_text, font=font_name, fill=TEXT_PRIMARY)
-    draw.text((header_x, 184), f"@{data.username.lower()}", font=font_user, fill=TEXT_MUTED)
+    sub = f"@{data.username.lower()}"
+    if data.active_pet_label.strip():
+        sub = f"{sub}  ·  pet: {data.active_pet_label.strip().lower()}"
+    draw.text((header_x, 184), _truncate(draw, sub, font_user, header_right - header_x), font=font_user, fill=TEXT_MUTED)
 
     # 3 info boxes: carteira, banco, daily streak
     stats_y, stats_h, gap = 222, 54, 12

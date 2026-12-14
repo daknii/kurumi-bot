@@ -78,8 +78,20 @@ class QuestDef(BaseModel):
     reward_xp: int = Field(default=0, ge=0)
 
 
+class PetSpeciesDef(BaseModel):
+    species_id: str = Field(min_length=1)
+    name: str = Field(min_length=1)
+    emoji: str = "🐾"
+    rarity: Literal["common", "uncommon", "rare", "epic", "legendary"]
+    egg_pool: Literal["basic", "mystic", "both"]
+    base_atk: int = Field(ge=1)
+    base_def: int = Field(ge=1)
+    base_hunt: int = Field(ge=1)
+    base_end: int = Field(ge=1)
+
+
 class CatalogRegistry:
-    """Validated in-memory registry of static items, achievements, jobs, zones, recipes, and quests."""
+    """Validated in-memory registry of static items, achievements, jobs, zones, recipes, quests, and pets."""
 
     def __init__(
         self,
@@ -90,6 +102,7 @@ class CatalogRegistry:
         zones: dict[str, ZoneDef],
         recipes: dict[str, RecipeDef],
         quests: dict[str, QuestDef],
+        pets: dict[str, PetSpeciesDef],
     ) -> None:
         self.items = items
         self.achievements = achievements
@@ -97,6 +110,7 @@ class CatalogRegistry:
         self.zones = zones
         self.recipes = recipes
         self.quests = quests
+        self.pets = pets
 
     @classmethod
     def load(cls, data_dir: Path = DEFAULT_DATA_DIR) -> CatalogRegistry:
@@ -106,6 +120,7 @@ class CatalogRegistry:
         zones = _load_map(data_dir / "zones.json", ZoneDef, "zone_id")
         recipes = _load_map(data_dir / "recipes.json", RecipeDef, "recipe_id")
         quests = _load_map(data_dir / "quests.json", QuestDef, "quest_id")
+        pets = _load_map(data_dir / "pets.json", PetSpeciesDef, "species_id")
         return cls(
             items=items,
             achievements=achievements,
@@ -113,6 +128,7 @@ class CatalogRegistry:
             zones=zones,
             recipes=recipes,
             quests=quests,
+            pets=pets,
         )
 
     def achievements_for_event(self, event_type: str) -> list[AchievementDef]:

@@ -1,0 +1,134 @@
+[
+  {
+    "species_id": "mochi_cat",
+    "name": "gato mochi",
+    "emoji": "🐱",
+    "rarity": "common",
+    "egg_pool": "basic",
+    "base_atk": 6,
+    "base_def": 6,
+    "base_hunt": 7,
+    "base_end": 7
+  },
+  {
+    "species_id": "shiba_pup",
+    "name": "shiba filhote",
+    "emoji": "🐶",
+    "rarity": "common",
+    "egg_pool": "basic",
+    "base_atk": 7,
+    "base_def": 6,
+    "base_hunt": 6,
+    "base_end": 7
+  },
+  {
+    "species_id": "cloud_bunny",
+    "name": "coelho nuvem",
+    "emoji": "🐰",
+    "rarity": "common",
+    "egg_pool": "basic",
+    "base_atk": 5,
+    "base_def": 6,
+    "base_hunt": 8,
+    "base_end": 7
+  },
+  {
+    "species_id": "sakura_fox",
+    "name": "raposa sakura",
+    "emoji": "🦊",
+    "rarity": "uncommon",
+    "egg_pool": "basic",
+    "base_atk": 9,
+    "base_def": 7,
+    "base_hunt": 10,
+    "base_end": 8
+  },
+  {
+    "species_id": "night_owl",
+    "name": "coruja lunar",
+    "emoji": "🦉",
+    "rarity": "uncommon",
+    "egg_pool": "basic",
+    "base_atk": 8,
+    "base_def": 8,
+    "base_hunt": 11,
+    "base_end": 8
+  },
+  {
+    "species_id": "bamboo_panda",
+    "name": "panda bambu",
+    "emoji": "🐼",
+    "rarity": "uncommon",
+    "egg_pool": "basic",
+    "base_atk": 8,
+    "base_def": 11,
+    "base_hunt": 7,
+    "base_end": 10
+  },
+  {
+    "species_id": "frost_wolf",
+    "name": "lobo glacial",
+    "emoji": "🐺",
+    "rarity": "rare",
+    "egg_pool": "both",
+    "base_atk": 13,
+    "base_def": 10,
+    "base_hunt": 11,
+    "base_end": 11
+  },
+  {
+    "species_id": "koi_spirit",
+    "name": "espírito koi",
+    "emoji": "🐟",
+    "rarity": "rare",
+    "egg_pool": "both",
+    "base_atk": 10,
+    "base_def": 12,
+    "base_hunt": 14,
+    "base_end": 11
+  },
+  {
+    "species_id": "crimson_kitsune",
+    "name": "kitsune carmesim",
+    "emoji": "🔥",
+    "rarity": "epic",
+    "egg_pool": "mystic",
+    "base_atk": 17,
+    "base_def": 14,
+    "base_hunt": 16,
+    "base_end": 15
+  },
+  {
+    "species_id": "astral_deer",
+    "name": "cervo astral",
+    "emoji": "🦌",
+    "rarity": "epic",
+    "egg_pool": "mystic",
+    "base_atk": 14,
+    "base_def": 17,
+    "base_hunt": 16,
+    "base_end": 16
+  },
+  {
+    "species_id": "celestial_dragon",
+    "name": "dragão celestial",
+    "emoji": "🐉",
+    "rarity": "legendary",
+    "egg_pool": "mystic",
+    "base_atk": 24,
+    "base_def": 22,
+    "base_hunt": 22,
+    "base_end": 22
+  },
+  {
+    "species_id": "kurumi_neko",
+    "name": "neko do tempo",
+    "emoji": "⏳",
+    "rarity": "legendary",
+    "egg_pool": "mystic",
+    "base_atk": 23,
+    "base_def": 21,
+    "base_hunt": 25,
+    "base_end": 23
+  }
+]

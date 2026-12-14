@@ -124,5 +124,41 @@
     "metric": "pot",
     "threshold": 1,
     "reward_coins": 300
+  },
+  {
+    "achievement_id": "first_pet",
+    "name": "primeiro companheiro",
+    "description": "choque seu primeiro pet usando /ovo incubar.",
+    "trigger_event": "pet.hatched",
+    "metric": "total_hatched",
+    "threshold": 1,
+    "reward_coins": 200
+  },
+  {
+    "achievement_id": "legendary_tamer",
+    "name": "domador lendário",
+    "description": "choque um pet de raridade lendária.",
+    "trigger_event": "pet.hatched",
+    "metric": "is_legendary",
+    "threshold": 1,
+    "reward_coins": 1000
+  },
+  {
+    "achievement_id": "shiny_hunter",
+    "name": "caçador brilhante",
+    "description": "choque um pet shiny ✨ raro.",
+    "trigger_event": "pet.hatched",
+    "metric": "is_shiny",
+    "threshold": 1,
+    "reward_coins": 750
+  },
+  {
+    "achievement_id": "pet_level_10",
+    "name": "laço fortalecido",
+    "description": "evolua um pet até o nível 10.",
+    "trigger_event": "pet.leveled_up",
+    "metric": "level",
+    "threshold": 10,
+    "reward_coins": 500
   }
 ]

@@ -12,11 +12,11 @@ async def test_migrator_is_idempotent(tmp_path: Path) -> None:
     try:
         migrator = Migrator(db)
         first = await migrator.apply_pending()
-        assert first == [1, 2, 3, 4, 5]
-        assert await migrator.get_current_version() == 5
+        assert first == [1, 2, 3, 4, 5, 6]
+        assert await migrator.get_current_version() == 6
 
         second = await migrator.apply_pending()
         assert second == []
-        assert await migrator.get_current_version() == 5
+        assert await migrator.get_current_version() == 6
     finally:
         await db.close()

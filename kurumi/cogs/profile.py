@@ -138,6 +138,12 @@ class Profile(commands.Cog):
         wallet = await self.bot.economy_repo.get_wallet(target.id)
         unlocked = await self.bot.user_repo.get_achievements(target.id)
         staff_badges = await self.bot.user_repo.get_badges(target.id)
+        active_pet = await self.bot.pet_repo.get_active_pet(target.id)
+        pet_label = ""
+        if active_pet is not None:
+            sp = self.bot.catalogs.pets.get(active_pet.species_id)
+            pname = active_pet.nickname.strip() or (sp.name if sp else active_pet.species_id)
+            pet_label = f"{pname} nv.{active_pet.level}"
 
         ach_names = [b.name for b in staff_badges] + [
             self.bot.catalogs.achievements[a.achievement_id].name
@@ -164,6 +170,7 @@ class Profile(commands.Cog):
             wallet_coins=wallet.wallet_balance,
             bank_coins=wallet.bank_balance,
             daily_streak=prog.daily_streak,
+            active_pet_label=pet_label,
             achievements=ach_names,
             avatar_bytes=avatar_bytes,
             banner_bytes=banner_bytes,

@@ -34,5 +34,23 @@
     "ingredients": { "minerio_ferro": 6, "minerio_ouro": 3, "cristal_bruto": 2 },
     "output_item_id": "bank_expander",
     "output_qty": 1
+  },
+  {
+    "recipe_id": "estrela_ascensao",
+    "name": "estrela de ascensão",
+    "description": "eleva o teto de nível do seu pet em +30 níveis (/pet ascender).",
+    "coin_cost": 800,
+    "ingredients": { "cristal_bruto": 4, "minerio_ouro": 3, "flor_sakura": 3 },
+    "output_item_id": "estrela_ascensao",
+    "output_qty": 1
+  },
+  {
+    "recipe_id": "ovo_mistico",
+    "name": "ovo místico",
+    "description": "forje um ovo místico usando materiais raros.",
+    "coin_cost": 600,
+    "ingredients": { "gema_carmesim": 1, "perola_agua": 2, "flor_sakura": 3 },
+    "output_item_id": "ovo_mistico",
+    "output_qty": 1
   }
 ]

@@ -36,6 +36,8 @@ class Scheduler(commands.Cog):
             await self._process_polls()
             await self._process_birthdays()
             await self._process_lotteries()
+            await self._process_incubations()
+            await self._process_expeditions()
         except Exception:
             logger.exception("Unhandled error in Scheduler tick.")
 
@@ -150,6 +152,48 @@ class Scheduler(commands.Cog):
                     embed=success_embed(
                         desc,
                         title=f"🎟️ resultado da loteria #{draw.round_record.id}",
+                        footer=guild.name.lower(),
+                    )
+                )
+
+    async def _process_incubations(self) -> None:
+        hatched = await self.bot.pet_service.finalize_due_incubations()
+        for res in hatched:
+            if not res.channel_id:
+                continue
+            ch = self.bot.get_channel(res.channel_id)
+            if not isinstance(ch, discord.TextChannel):
+                continue
+            shiny = " ✨ **shiny!**" if res.is_shiny else ""
+            with contextlib.suppress(discord.Forbidden, discord.HTTPException):
+                await ch.send(
+                    embed=success_embed(
+                        f"<@{res.user_id}> seu ovo chocou!\n"
+                        f"nasceu {res.species.emoji} **{res.species.name}** (`{res.species.rarity}`){shiny} — id `#{res.pet_id}`.\n"
+                        "use `/pet ver` para cuidar do seu companheiro!",
+                        title="🥚 ovo chocado!",
+                    )
+                )
+
+    async def _process_expeditions(self) -> None:
+        completed = await self.bot.pet_service.finalize_due_expeditions()
+        for summary in completed:
+            guild = self.bot.get_guild(summary.expedition.guild_id)
+            if guild is None:
+                continue
+            ch = guild.get_channel(summary.expedition.channel_id)
+            if not isinstance(ch, discord.TextChannel):
+                continue
+            lines = [
+                f"• <@{uid}> — `+{coins:,} moedas` + `{qty}x {item_id}`"
+                for uid, (coins, item_id, qty) in summary.rewards_by_user.items()
+            ]
+            label = "aventura em grupo" if summary.expedition.kind == "group" else "exploração solo"
+            with contextlib.suppress(discord.Forbidden, discord.HTTPException):
+                await ch.send(
+                    embed=success_embed(
+                        "\n".join(lines),
+                        title=f"🐾 {label} #{summary.expedition.id} concluída!",
                         footer=guild.name.lower(),
                     )
                 )

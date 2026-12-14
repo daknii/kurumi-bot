@@ -24,6 +24,7 @@ from kurumi.db.repositories.community_repo import CommunityRepository
 from kurumi.db.repositories.economy_repo import EconomyRepository
 from kurumi.db.repositories.event_repo import EventOutboxRepository
 from kurumi.db.repositories.guild_repo import GuildSettingsRepository
+from kurumi.db.repositories.pet_repo import PetRepository
 from kurumi.db.repositories.social_repo import SocialRepository
 from kurumi.db.repositories.user_repo import UserRepository
 from kurumi.services.achievement_service import AchievementService
@@ -31,6 +32,7 @@ from kurumi.services.activity_service import ActivityService
 from kurumi.services.community_service import CommunityService
 from kurumi.services.economy_service import EconomyService
 from kurumi.services.leveling_service import LevelingService
+from kurumi.services.pet_service import PetService
 from kurumi.services.quest_service import QuestService
 from kurumi.services.shop_service import ShopService
 from kurumi.services.social_service import SocialService
@@ -135,6 +137,7 @@ class KurumiBot(commands.Bot):
         self.social_repo = SocialRepository(self.db)
         self.community_repo = CommunityRepository(self.db)
         self.activity_repo = ActivityRepository(self.db)
+        self.pet_repo = PetRepository(self.db)
         self.event_bus = ReliableEventBus(self.db, self.event_repo)
         self.locks = LockManager()
 
@@ -163,6 +166,14 @@ class KurumiBot(commands.Bot):
             self.user_repo,
             self.economy_repo,
             self.activity_repo,
+            self.catalogs,
+            self.event_bus,
+            self.locks,
+        )
+        self.pet_service = PetService(
+            self.db,
+            self.pet_repo,
+            self.economy_repo,
             self.catalogs,
             self.event_bus,
             self.locks,
