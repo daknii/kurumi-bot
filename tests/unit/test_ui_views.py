@@ -4,7 +4,7 @@ import ast
 import re
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock
 
 import discord
@@ -14,10 +14,11 @@ from kurumi.cogs.community import (
     PollVoteButton,
     SuggestionActionButton,
 )
+from kurumi.cogs.economy import Economy
 from kurumi.cogs.games import RaidBossView, TreasureChestView, TriviaView
-from kurumi.cogs.profile import ProfileEditModal
+from kurumi.cogs.profile import Profile, ProfileEditModal
 from kurumi.cogs.social import MarriageProposalButton
-from kurumi.cogs.work_zones import WorkShiftView, _ShiftAnswerButton
+from kurumi.cogs.work_zones import WorkShiftView, WorkZones, _ShiftAnswerButton
 from kurumi.core.errors import ValidationError
 from kurumi.data.loader import TriviaQuestionDef
 from kurumi.ui.views import SafeModal, SafeView
@@ -277,4 +278,179 @@ def test_ast_all_views_and_modals_inherit_safe_bases() -> None:
             if any(b in ("discord.ui.Modal", "Modal") for b in bases) and node.name != "SafeModal":
                 offenders.append(f"{py_file.name}:{node.name} inherits bare discord.ui.Modal")
 
+    assert offenders == []
+
+
+async def test_editar_perfil_opens_modal_with_empty_defaults_on_db_timeout() -> None:
+    bot = MagicMock()
+    bot.user_repo.get_profile = AsyncMock(side_effect=TimeoutError())
+    cog = Profile(bot)
+    inter = _make_interaction(user_id=30, client=bot)
+    inter.response.send_modal = AsyncMock()
+
+    await cast(Any, cog.editar_perfil.callback)(cog, inter)
+
+    inter.response.send_modal.assert_awaited_once()
+    assert inter.response.send_modal.await_args is not None
+    modal = inter.response.send_modal.await_args.args[0]
+    assert isinstance(modal, ProfileEditModal)
+    assert modal.bio_input.default == ""
+    assert modal.color_input.default == ""
+    assert modal.banner_input.default == ""
+
+
+async def test_slash_commands_defer_before_service_calls() -> None:
+    # 1. /daily defers before claim_daily
+    daily_order: list[str] = []
+    bot = MagicMock()
+
+    async def _claim_daily(_uid: int) -> SimpleNamespace:
+        daily_order.append("claim_daily")
+        return SimpleNamespace(coins_awarded=300, streak=2, best_streak=5, new_balance=900)
+
+    bot.economy_service.claim_daily = AsyncMock(side_effect=_claim_daily)
+    econ_cog = Economy(bot)
+    inter = _make_interaction(user_id=40, client=bot)
+    inter.response.defer = AsyncMock(side_effect=lambda **_kw: daily_order.append("defer"))
+
+    await cast(Any, econ_cog.daily.callback)(econ_cog, inter)
+    assert daily_order == ["defer", "claim_daily"]
+    inter.followup.send.assert_awaited_once()
+
+    # 2. /coletar (via _run_gather) defers before gather service call
+    gather_order: list[str] = []
+
+    async def _gather(_uid: int, _kind: str, _zone_id: str) -> SimpleNamespace:
+        gather_order.append("gather")
+        return SimpleNamespace(
+            zone=SimpleNamespace(name="bosque da lua"),
+            quantity=2,
+            item_name="flor lunar",
+        )
+
+    bot.activity_service.gather = AsyncMock(side_effect=_gather)
+    work_cog = WorkZones(bot)
+    inter2 = _make_interaction(user_id=41, client=bot)
+    inter2.response.defer = AsyncMock(side_effect=lambda **_kw: gather_order.append("defer"))
+
+    await cast(Any, work_cog.coletar.callback)(work_cog, inter2)
+    assert gather_order == ["defer", "gather"]
+    inter2.followup.send.assert_awaited_once()
+
+
+def _is_command_decorator(dec: ast.expr) -> bool:
+    return (
+        isinstance(dec, ast.Call)
+        and isinstance(dec.func, ast.Attribute)
+        and dec.func.attr == "command"
+    )
+
+
+def _is_interaction_response(node: ast.AST) -> bool:
+    return (
+        isinstance(node, ast.Await)
+        and isinstance(node.value, ast.Call)
+        and "interaction.response." in ast.unparse(node.value.func)
+    )
+
+
+def _find_awaits_before_response(
+    stmts: list[ast.stmt], responded: bool = False
+) -> tuple[list[tuple[int, str]], bool]:
+    issues: list[tuple[int, str]] = []
+    for stmt in stmts:
+        if responded:
+            break
+        if isinstance(stmt, ast.Expr) and _is_interaction_response(stmt.value):
+            responded = True
+            continue
+        if isinstance(stmt, ast.Return):
+            if stmt.value is not None:
+                for sub in ast.walk(stmt.value):
+                    if isinstance(sub, ast.Await) and not _is_interaction_response(sub):
+                        issues.append((stmt.lineno, ast.unparse(sub)))
+            return issues, True
+        if isinstance(stmt, ast.If):
+            for sub in ast.walk(stmt.test):
+                if isinstance(sub, ast.Await) and not _is_interaction_response(sub):
+                    issues.append((stmt.lineno, ast.unparse(sub)))
+            b_issues, b_term = _find_awaits_before_response(stmt.body, responded)
+            e_issues, e_term = _find_awaits_before_response(stmt.orelse, responded)
+            issues.extend(b_issues)
+            issues.extend(e_issues)
+            if b_term and e_term:
+                responded = True
+            continue
+        if isinstance(stmt, ast.Try):
+            b_issues, b_term = _find_awaits_before_response(stmt.body, responded)
+            issues.extend(b_issues)
+            for handler in stmt.handlers:
+                h_issues, _ = _find_awaits_before_response(handler.body, responded)
+                issues.extend(h_issues)
+            if stmt.orelse:
+                o_issues, _ = _find_awaits_before_response(
+                    stmt.orelse, responded or b_term
+                )
+                issues.extend(o_issues)
+            if b_term:
+                responded = True
+            continue
+        stmt_responded = False
+        for sub in ast.walk(stmt):
+            if isinstance(sub, ast.Await):
+                if _is_interaction_response(sub):
+                    stmt_responded = True
+                else:
+                    issues.append((stmt.lineno, ast.unparse(sub)))
+        if stmt_responded:
+            responded = True
+    return issues, responded
+
+
+def test_ast_all_slash_commands_defer_before_async_io() -> None:
+    cogs_dir = Path(__file__).resolve().parents[2] / "kurumi" / "cogs"
+    offenders: list[str] = []
+    saw_editar_perfil = False
+    saw_run_gather = False
+
+    gather_delegates = {
+        ("work_zones.py", "minerar"),
+        ("work_zones.py", "pescar"),
+        ("work_zones.py", "coletar"),
+    }
+
+    for py_file in sorted(cogs_dir.glob("*.py")):
+        tree = ast.parse(py_file.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.AsyncFunctionDef):
+                continue
+            if py_file.name == "work_zones.py" and node.name == "_run_gather":
+                saw_run_gather = True
+                helper_issues, _ = _find_awaits_before_response(node.body)
+                for lineno, expr in helper_issues:
+                    offenders.append(
+                        f"{py_file.name}:{lineno} _run_gather awaits before response/defer: {expr}"
+                    )
+                continue
+            if not any(_is_command_decorator(d) for d in node.decorator_list):
+                continue
+            issues, _ = _find_awaits_before_response(node.body)
+            if (py_file.name, node.name) == ("profile.py", "editar_perfil"):
+                saw_editar_perfil = True
+                assert all("asyncio.wait_for" in expr for _, expr in issues), (
+                    f"editar_perfil has unbounded await before send_modal: {issues}"
+                )
+                continue
+            if (py_file.name, node.name) in gather_delegates:
+                assert all("_run_gather(" in expr for _, expr in issues), (
+                    f"{node.name} has unexpected await before _run_gather: {issues}"
+                )
+                continue
+            for lineno, expr in issues:
+                offenders.append(
+                    f"{py_file.name}:{lineno} {node.name} awaits before response/defer: {expr}"
+                )
+
+    assert saw_editar_perfil is True
+    assert saw_run_gather is True
     assert offenders == []

@@ -307,8 +307,9 @@ class Social(commands.Cog):
                 embed=error_embed("não é possível dar carisma para bots."), ephemeral=True
             )
             return
+        await interaction.response.defer(thinking=True)
         res = await self.bot.social_service.give_charisma(interaction.user.id, membro.id)
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=success_embed(
                 f"{interaction.user.mention} deu `+1` ponto de carisma para {membro.mention}!\n"
                 f"total de carisma · `{res.new_points}`",
@@ -348,8 +349,9 @@ class Social(commands.Cog):
     @app_commands.describe(membro="membro do pedido pendente")
     @app_commands.guild_only()
     async def cancelar_casar(self, interaction: discord.Interaction, membro: discord.Member) -> None:
+        await interaction.response.defer(thinking=True)
         await self.bot.social_service.cancel_marriage_proposal(interaction.user.id, membro.id)
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=info_embed(
                 f"o pedido de casamento entre {interaction.user.mention} e {membro.mention} foi cancelado.",
                 title="pedido cancelado",
@@ -360,8 +362,9 @@ class Social(commands.Cog):
     @app_commands.describe(membro="parceiro(a) atual")
     @app_commands.guild_only()
     async def divorciar(self, interaction: discord.Interaction, membro: discord.Member) -> None:
+        await interaction.response.defer(thinking=True)
         await self.bot.social_service.divorce(interaction.user.id, membro.id)
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=info_embed(
                 f"{interaction.user.mention} e {membro.mention} se divorciaram.",
                 title="divórcio registrado",
@@ -371,18 +374,18 @@ class Social(commands.Cog):
     @app_commands.command(name="arvore", description="visualiza e rega a árvore do amor com seu par.")
     @app_commands.guild_only()
     async def arvore(self, interaction: discord.Interaction) -> None:
+        await interaction.response.defer(thinking=True)
         marriage = await self.bot.social_repo.get_active_marriage_for_user(interaction.user.id)
         if marriage is None:
-            await interaction.response.send_message(
+            await interaction.followup.send(
                 embed=info_embed("você ainda não está casado(a). use `/casar` para começar!", title="árvore do amor"),
-                ephemeral=True,
             )
             return
 
         tree = await self.bot.social_repo.get_love_tree(marriage.id)
         if tree is None:
-            await interaction.response.send_message(
-                embed=error_embed("árvore não encontrada."), ephemeral=True
+            await interaction.followup.send(
+                embed=error_embed("árvore não encontrada."),
             )
             return
 
@@ -398,8 +401,7 @@ class Social(commands.Cog):
             footer="reguem todos os dias para evoluir juntos",
         )
         view = LoveTreeView(self.bot, user_a=marriage.user_a, user_b=marriage.user_b)
-        await interaction.response.send_message(embed=embed, view=view)
-        view.message = await interaction.original_response()
+        view.message = await interaction.followup.send(embed=embed, view=view, wait=True)
 
     @app_commands.command(name="ship", description="calcula a compatibilidade entre dois membros.")
     @app_commands.describe(membro1="primeiro membro", membro2="segundo membro (opcional)")
@@ -438,25 +440,27 @@ class Social(commands.Cog):
                 embed=error_embed("você não pode bloquear a si mesmo."), ephemeral=True
             )
             return
+        await interaction.response.defer(ephemeral=True, thinking=True)
         added = await self.bot.social_repo.add_block(interaction.user.id, membro.id)
         msg = (
             f"{membro.mention} foi bloqueado(a) das suas interações sociais."
             if added
             else f"{membro.mention} já estava bloqueado(a)."
         )
-        await interaction.response.send_message(embed=info_embed(msg), ephemeral=True)
+        await interaction.followup.send(embed=info_embed(msg), ephemeral=True)
 
     @app_commands.command(name="desbloquear", description="remove um membro da sua lista de bloqueio social.")
     @app_commands.describe(membro="membro a desbloquear")
     @app_commands.guild_only()
     async def desbloquear(self, interaction: discord.Interaction, membro: discord.Member) -> None:
+        await interaction.response.defer(ephemeral=True, thinking=True)
         removed = await self.bot.social_repo.remove_block(interaction.user.id, membro.id)
         msg = (
             f"{membro.mention} foi desbloqueado(a)."
             if removed
             else f"{membro.mention} não estava bloqueado(a)."
         )
-        await interaction.response.send_message(embed=info_embed(msg), ephemeral=True)
+        await interaction.followup.send(embed=info_embed(msg), ephemeral=True)
 
 
 async def setup(bot: KurumiBot) -> None:

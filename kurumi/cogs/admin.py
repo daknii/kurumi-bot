@@ -86,6 +86,7 @@ class Admin(commands.Cog):
             )
         )
 
+        await interaction.response.defer(ephemeral=True, thinking=True)
         if any_update:
             settings = await self.bot.guild_repo.upsert(
                 interaction.guild.id,
@@ -121,7 +122,7 @@ class Admin(commands.Cog):
             f"sugestões · {fmt_ch(settings.suggestions_channel_id)}",
             f"xp por chat · {fmt_bool(settings.feature_chat_xp_enabled)}",
         ]
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=info_embed("\n".join(lines), title=title, footer=interaction.guild.name.lower()),
             ephemeral=True,
         )
@@ -131,6 +132,7 @@ class Admin(commands.Cog):
         description="exibe saúde do banco de dados, migrações e fila de eventos duráveis.",
     )
     async def admin_status(self, interaction: discord.Interaction) -> None:
+        await interaction.response.defer(ephemeral=True, thinking=True)
         latency_ms = round(self.bot.latency * 1000)
         schema_ver = await self.bot.migrator.get_current_version()
         outbox = await self.bot.event_repo.get_health_stats()
@@ -142,7 +144,7 @@ class Admin(commands.Cog):
             f"outbox concluídos · `{outbox.completed}`",
             f"outbox dead-letter · `{outbox.dead_letter}`",
         ]
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=info_embed("\n".join(lines), title="kurumi · status operacional"),
             ephemeral=True,
         )
@@ -152,14 +154,14 @@ class Admin(commands.Cog):
         description="gera um backup verificado do sqlite e envia na sua dm (apenas dono do bot).",
     )
     async def admin_backup(self, interaction: discord.Interaction) -> None:
+        await interaction.response.defer(ephemeral=True, thinking=True)
         if not await self.bot.is_owner(interaction.user):
-            await interaction.response.send_message(
+            await interaction.followup.send(
                 embed=error_embed("acesso negado. apenas o dono da aplicação pode usar este comando."),
                 ephemeral=True,
             )
             return
 
-        await interaction.response.defer(ephemeral=True)
         timestamp_str = datetime.now().strftime("%d/%m/%Y às %H:%M:%S")
 
         try:
@@ -209,15 +211,15 @@ class Admin(commands.Cog):
         interaction: discord.Interaction,
         escopo: app_commands.Choice[str] | None = None,
     ) -> None:
+        await interaction.response.defer(ephemeral=True, thinking=True)
         if not await self.bot.is_owner(interaction.user):
-            await interaction.response.send_message(
+            await interaction.followup.send(
                 embed=error_embed("acesso negado. apenas o dono da aplicação pode usar este comando."),
                 ephemeral=True,
             )
             return
 
         scope = escopo.value if escopo is not None else "servidor"
-        await interaction.response.defer(ephemeral=True)
 
         if scope == "servidor":
             assert interaction.guild is not None
@@ -269,24 +271,26 @@ class Admin(commands.Cog):
         mult_xp: app_commands.Range[float, 0.5, 5.0] = 1.5,
     ) -> None:
         if acao.value == "encerrar":
+            await interaction.response.defer(ephemeral=True, thinking=True)
             count = await self.bot.game_service.stop_seasonal_events()
             msg = (
                 f"`{count}` evento(s) sazonal(is) encerrado(s)."
                 if count > 0
                 else "não havia nenhum evento sazonal ativo."
             )
-            await interaction.response.send_message(embed=info_embed(msg, title="evento sazonal"), ephemeral=True)
+            await interaction.followup.send(embed=info_embed(msg, title="evento sazonal"), ephemeral=True)
             return
 
         if acao.value == "status":
+            await interaction.response.defer(ephemeral=True, thinking=True)
             ev = await self.bot.game_service.get_active_seasonal_event()
             if ev is None:
-                await interaction.response.send_message(
+                await interaction.followup.send(
                     embed=info_embed("nenhum evento sazonal ativo no momento.", title="evento sazonal"),
                     ephemeral=True,
                 )
                 return
-            await interaction.response.send_message(
+            await interaction.followup.send(
                 embed=info_embed(
                     f"evento · **{ev.name}**\n"
                     f"multiplicadores · moedas `{ev.coin_multiplier:.2f}x` · xp `{ev.xp_multiplier:.2f}x`\n"
@@ -297,13 +301,14 @@ class Admin(commands.Cog):
             )
             return
 
+        await interaction.response.defer(thinking=True)
         ev = await self.bot.game_service.start_seasonal_event(
             name=nome,
             duration_hours=horas,
             xp_multiplier=mult_xp,
             coin_multiplier=mult_moedas,
         )
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=success_embed(
                 f"evento **{ev.name}** iniciado por `{horas}h`!\n"
                 f"moedas `{ev.coin_multiplier:.2f}x` · xp `{ev.xp_multiplier:.2f}x`",

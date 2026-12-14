@@ -416,8 +416,9 @@ class Community(commands.Cog):
         dia: app_commands.Range[int, 1, 31],
         mes: app_commands.Range[int, 1, 12],
     ) -> None:
+        await interaction.response.defer(ephemeral=True, thinking=True)
         await self.bot.community_service.set_birthday(interaction.user.id, dia, mes)
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=success_embed(
                 f"seu aniversário foi salvo para `{dia:02d}/{mes:02d}`!",
                 title="aniversário registrado",
@@ -427,15 +428,15 @@ class Community(commands.Cog):
 
     @aniversario.command(name="proximos", description="lista os aniversários cadastrados no servidor.")
     async def aniversario_proximos(self, interaction: discord.Interaction) -> None:
+        await interaction.response.defer(thinking=True)
         rows = await self.bot.community_repo.list_all_birthdays()
         if not rows:
-            await interaction.response.send_message(
+            await interaction.followup.send(
                 embed=info_embed("nenhum aniversário cadastrado ainda. use `/aniversario definir`!"),
-                ephemeral=True,
             )
             return
         lines = [f"🎂 `{r.day:02d}/{r.month:02d}` · <@{r.user_id}>" for r in rows[:20]]
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=info_embed("\n".join(lines), title="aniversários cadastrados")
         )
 
@@ -456,14 +457,16 @@ class Community(commands.Cog):
         moedas: app_commands.Range[int, 0, 1_000_000] = 0,
     ) -> None:
         assert interaction.guild is not None
-        if not await is_staff_member(self.bot.guild_repo, interaction.guild, interaction.user):
-            await interaction.response.send_message(
-                embed=error_embed("apenas a staff pode criar sorteios."), ephemeral=True
-            )
-            return
         if not isinstance(interaction.channel, discord.TextChannel):
             await interaction.response.send_message(
                 embed=error_embed("use este comando em um canal de texto."), ephemeral=True
+            )
+            return
+
+        await interaction.response.defer(thinking=True)
+        if not await is_staff_member(self.bot.guild_repo, interaction.guild, interaction.user):
+            await interaction.followup.send(
+                embed=error_embed("apenas a staff pode criar sorteios."), ephemeral=True
             )
             return
 
@@ -485,8 +488,7 @@ class Community(commands.Cog):
             footer=f"encerra em {ends_at[:16].replace('T', ' ')} utc",
         )
         view = GiveawayJoinView(self.bot, gw_id)
-        await interaction.response.send_message(embed=embed, view=view)
-        msg = await interaction.original_response()
+        msg = await interaction.followup.send(embed=embed, view=view, wait=True)
         await self.bot.community_repo.set_giveaway_message(gw_id, msg.id)
 
     # --- Suggestions ---
@@ -499,6 +501,7 @@ class Community(commands.Cog):
         ideia: app_commands.Range[str, 5, 1000],
     ) -> None:
         assert interaction.guild is not None
+        await interaction.response.defer(ephemeral=True, thinking=True)
         cfg = await self.bot.guild_repo.get(interaction.guild.id)
         target_ch: discord.TextChannel | None = None
         if cfg.suggestions_channel_id:
@@ -508,7 +511,7 @@ class Community(commands.Cog):
         if target_ch is None and isinstance(interaction.channel, discord.TextChannel):
             target_ch = interaction.channel
         if target_ch is None:
-            await interaction.response.send_message(
+            await interaction.followup.send(
                 embed=error_embed("não foi possível localizar um canal de texto para a sugestão."),
                 ephemeral=True,
             )
@@ -528,7 +531,7 @@ class Community(commands.Cog):
         view = SuggestionVoteView(self.bot, sug_id)
         posted = await target_ch.send(embed=embed, view=view)
         await self.bot.community_repo.set_suggestion_message(sug_id, posted.id)
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=success_embed(f"sugestão `#{sug_id}` enviada em {target_ch.mention}!"),
             ephemeral=True,
         )
@@ -556,6 +559,7 @@ class Community(commands.Cog):
             )
             return
 
+        await interaction.response.defer(thinking=True)
         parsed_opts = [o.strip() for o in opcoes.split(",") if o.strip()]
         poll_id, ends_at = await self.bot.community_service.create_poll(
             guild_id=interaction.guild.id,
@@ -573,8 +577,7 @@ class Community(commands.Cog):
             footer=f"encerra em {ends_at[:16].replace('T', ' ')} utc",
         )
         view = PollVoteView(self.bot, poll_id, parsed_opts)
-        await interaction.response.send_message(embed=embed, view=view)
-        msg = await interaction.original_response()
+        msg = await interaction.followup.send(embed=embed, view=view, wait=True)
         await self.bot.community_repo.set_poll_message(poll_id, msg.id)
 
 

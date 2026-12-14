@@ -184,13 +184,25 @@ class Profile(commands.Cog):
     @app_commands.command(name="editar-perfil", description="personaliza sua bio, cor de destaque e banner do /perfil.")
     @app_commands.guild_only()
     async def editar_perfil(self, interaction: discord.Interaction) -> None:
-        profile = await self.bot.user_repo.get_profile(interaction.user.id)
+        current_bio = ""
+        current_color = ""
+        current_banner = ""
+        try:
+            profile = await asyncio.wait_for(
+                self.bot.user_repo.get_profile(interaction.user.id),
+                timeout=1.8,
+            )
+            current_bio = profile.bio
+            current_color = profile.accent_color
+            current_banner = profile.banner_url
+        except TimeoutError:
+            pass
         await interaction.response.send_modal(
             ProfileEditModal(
                 self.bot,
-                current_bio=profile.bio,
-                current_color=profile.accent_color,
-                current_banner=profile.banner_url,
+                current_bio=current_bio,
+                current_color=current_color,
+                current_banner=current_banner,
             )
         )
 
@@ -202,6 +214,7 @@ class Profile(commands.Cog):
         interaction: discord.Interaction,
         membro: discord.Member | None = None,
     ) -> None:
+        await interaction.response.defer(ephemeral=True, thinking=True)
         target = membro or interaction.user
         unlocked = await self.bot.user_repo.get_achievements(target.id)
         unlocked_ids = {a.achievement_id for a in unlocked}
@@ -212,7 +225,7 @@ class Profile(commands.Cog):
             status = "desbloqueada" if ach.achievement_id in unlocked_ids else "bloqueada"
             lines.append(f"{icon} **{ach.name}** (`{status}`) — {ach.description}")
 
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=info_embed(
                 "\n".join(lines),
                 title=f"conquistas · {target.display_name.lower()}",

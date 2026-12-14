@@ -56,8 +56,9 @@ class Shop(commands.Cog):
         item: str,
         quantidade: app_commands.Range[int, 1, 99] = 1,
     ) -> None:
+        await interaction.response.defer(thinking=True)
         res = await self.bot.shop_service.buy_item(interaction.user.id, item, quantidade)
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=success_embed(
                 f"você comprou `{res.quantity}x` **{res.item.name}** por `{res.total_cost:,} moedas`.\n"
                 f"carteira atual · `{res.new_balance:,} moedas`",
@@ -73,15 +74,15 @@ class Shop(commands.Cog):
         interaction: discord.Interaction,
         membro: discord.Member | None = None,
     ) -> None:
+        await interaction.response.defer(thinking=True)
         target = membro or interaction.user
         rows = await self.bot.economy_repo.get_inventory(target.id)
         if not rows:
-            await interaction.response.send_message(
+            await interaction.followup.send(
                 embed=info_embed(
                     "o inventário está vazio. visite a `/loja`!",
                     title=f"inventário · {target.display_name.lower()}",
                 ),
-                ephemeral=True,
             )
             return
 
@@ -91,7 +92,7 @@ class Shop(commands.Cog):
             label = meta.name if meta else row.item_id
             lines.append(f"• **{label}** (`{row.item_id}`) — `x{row.quantity}`")
 
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=info_embed(
                 "\n".join(lines),
                 title=f"inventário · {target.display_name.lower()}",
@@ -104,8 +105,9 @@ class Shop(commands.Cog):
     @app_commands.autocomplete(item=_shop_item_autocomplete)
     @app_commands.guild_only()
     async def usar(self, interaction: discord.Interaction, item: str) -> None:
+        await interaction.response.defer(thinking=True)
         res = await self.bot.shop_service.use_item(interaction.user.id, item)
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=success_embed(res.message, title=f"item usado · {res.item.name}")
         )
 

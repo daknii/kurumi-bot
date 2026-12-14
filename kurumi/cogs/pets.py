@@ -207,10 +207,11 @@ class Pets(commands.Cog):
     async def ovo_incubar(
         self, interaction: discord.Interaction, tipo: app_commands.Choice[str]
     ) -> None:
+        await interaction.response.defer(thinking=True)
         inc_id, _ = await self.bot.pet_service.start_incubation(
             interaction.user.id, tipo.value, channel_id=interaction.channel_id
         )
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=success_embed(
                 f"incubação `#{inc_id}` iniciada com **{tipo.value}**!\n"
                 "seu pet nascerá em `30 minutos` (você será avisado neste canal).",
@@ -220,30 +221,31 @@ class Pets(commands.Cog):
 
     @pet.command(name="ver", description="exibe seu pet ativo e botões de cuidado/exploração.")
     async def pet_ver(self, interaction: discord.Interaction) -> None:
+        await interaction.response.defer(thinking=True)
         pet = await self.bot.pet_repo.get_active_pet(interaction.user.id)
         if pet is None:
-            await interaction.response.send_message(
+            await interaction.followup.send(
                 embed=info_embed(
                     "você ainda não possui um pet ativo. compre um ovo e uma incubadora na `/loja` e use `/ovo incubar`!",
                     title="sem pet ativo",
                 ),
-                ephemeral=True,
             )
             return
         view = PetCareView(self.bot, interaction.user.id) if pet.status == "idle" else None
         if view is not None:
-            await interaction.response.send_message(embed=_pet_embed(self.bot, pet), view=view)
-            view.message = await interaction.original_response()
+            view.message = await interaction.followup.send(
+                embed=_pet_embed(self.bot, pet), view=view, wait=True
+            )
         else:
-            await interaction.response.send_message(embed=_pet_embed(self.bot, pet))
+            await interaction.followup.send(embed=_pet_embed(self.bot, pet))
 
     @pet.command(name="colecao", description="lista todos os pets da sua coleção.")
     async def pet_colecao(self, interaction: discord.Interaction) -> None:
+        await interaction.response.defer(thinking=True)
         pets = await self.bot.pet_repo.list_pets(interaction.user.id)
         if not pets:
-            await interaction.response.send_message(
+            await interaction.followup.send(
                 embed=info_embed("sua coleção de pets está vazia.", title="coleção de pets"),
-                ephemeral=True,
             )
             return
         lines = [
@@ -251,7 +253,7 @@ class Pets(commands.Cog):
             + (" · **ativo**" if p.is_active else "")
             for p in pets[:20]
         ]
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=info_embed(
                 "\n".join(lines),
                 title="sua coleção de pets",
@@ -262,8 +264,9 @@ class Pets(commands.Cog):
     @pet.command(name="ativar", description="define qual pet da coleção fica ativo.")
     @app_commands.describe(pet_id="id numérico do pet (veja em /pet colecao)")
     async def pet_ativar(self, interaction: discord.Interaction, pet_id: int) -> None:
+        await interaction.response.defer(thinking=True)
         pet = await self.bot.pet_service.set_active_pet(interaction.user.id, pet_id)
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=success_embed(
                 f"{self.bot.pet_service.species_display(pet)} (`#{pet.id}`) agora é seu pet ativo!",
                 title="pet ativado",
@@ -278,14 +281,15 @@ class Pets(commands.Cog):
         pet_id: int,
         nome: app_commands.Range[str, 1, 24],
     ) -> None:
+        await interaction.response.defer(thinking=True)
         cleaned = " ".join(nome.strip().lower().split())
         ok = await self.bot.pet_repo.rename_pet(interaction.user.id, pet_id, cleaned)
         if not ok:
-            await interaction.response.send_message(
-                embed=error_embed(f"pet `#{pet_id}` não encontrado na sua coleção."), ephemeral=True
+            await interaction.followup.send(
+                embed=error_embed(f"pet `#{pet_id}` não encontrado na sua coleção."),
             )
             return
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=success_embed(f"pet `#{pet_id}` renomeado para **{cleaned}**!", title="pet renomeado")
         )
 
@@ -301,8 +305,9 @@ class Pets(commands.Cog):
     async def pet_treinar(
         self, interaction: discord.Interaction, atributo: app_commands.Choice[str]
     ) -> None:
+        await interaction.response.defer(thinking=True)
         pet = await self.bot.pet_service.train_pet(interaction.user.id, atributo.value)
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=success_embed(
                 f"+1 em **{atributo.name}** para {self.bot.pet_service.species_display(pet)}! "
                 f"(pontos restantes: `{pet.unspent_train_points}`)",
@@ -312,8 +317,9 @@ class Pets(commands.Cog):
 
     @pet.command(name="ascender", description="usa uma estrela_ascensao para elevar o teto de nível do pet ativo.")
     async def pet_ascender(self, interaction: discord.Interaction) -> None:
+        await interaction.response.defer(thinking=True)
         pet = await self.bot.pet_service.ascend_pet(interaction.user.id)
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=success_embed(
                 f"{self.bot.pet_service.species_display(pet)} ascendeu para `{pet.stars}★`!\n"
                 f"novo nível máximo · `{pet.max_level}`",
@@ -324,13 +330,14 @@ class Pets(commands.Cog):
     @pet.command(name="aventura", description="abre um lobby de aventura cooperativa em grupo (2 a 6 membros).")
     async def pet_aventura(self, interaction: discord.Interaction) -> None:
         assert interaction.guild is not None
+        await interaction.response.defer(thinking=True)
         exp_id = await self.bot.pet_service.create_group_lobby(
             guild_id=interaction.guild.id,
             channel_id=interaction.channel_id or 0,
             leader_id=interaction.user.id,
         )
         view = GroupAdventureLobbyView(self.bot, exp_id, interaction.user.id)
-        await interaction.response.send_message(
+        view.message = await interaction.followup.send(
             embed=info_embed(
                 f"líder · {interaction.user.mention} · grupo · `1/6`\n"
                 "cada membro diferente aumenta o bônus de recompensas em `+15%`!\n"
@@ -338,8 +345,8 @@ class Pets(commands.Cog):
                 title=f"🐾 lobby de aventura #{exp_id}",
             ),
             view=view,
+            wait=True,
         )
-        view.message = await interaction.original_response()
 
     @pet.command(name="duelo", description="desafia o pet ativo de outro membro para um duelo amigável.")
     @app_commands.describe(membro="adversário", aposta="aposta opcional em moedas (0 a 10000)")
@@ -369,6 +376,7 @@ class Pets(commands.Cog):
     @app_commands.command(name="bestiario", description="exibe seu progresso de descoberta de espécies de pets.")
     @app_commands.guild_only()
     async def bestiario(self, interaction: discord.Interaction) -> None:
+        await interaction.response.defer(thinking=True)
         entries = {e.species_id: e for e in await self.bot.pet_repo.get_bestiary(interaction.user.id)}
         total_species = len(self.bot.catalogs.pets)
         discovered = len(entries)
@@ -383,7 +391,7 @@ class Pets(commands.Cog):
             else:
                 lines.append(f"❔ `???` (`{sp.rarity}`)")
 
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=info_embed(
                 "\n".join(lines),
                 title=f"bestiário · {discovered}/{total_species} ({pct}%)",

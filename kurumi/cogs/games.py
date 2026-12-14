@@ -1300,20 +1300,24 @@ class Games(commands.Cog):
             return
 
         if aposta > 0:
+            await interaction.response.defer(thinking=True)
             w1 = await self.bot.economy_repo.get_wallet(interaction.user.id)
             w2 = await self.bot.economy_repo.get_wallet(oponente.id)
             if w1.wallet_balance < aposta:
-                await interaction.response.send_message(
+                await interaction.followup.send(
                     embed=error_embed("você não tem moedas suficientes na carteira para esta aposta."),
-                    ephemeral=True,
                 )
                 return
             if w2.wallet_balance < aposta:
-                await interaction.response.send_message(
+                await interaction.followup.send(
                     embed=error_embed(f"{oponente.mention} não tem moedas suficientes na carteira para esta aposta."),
-                    ephemeral=True,
                 )
                 return
+            view = TicTacToeView(self.bot, interaction.user, oponente, wager=aposta)
+            view.message = await interaction.followup.send(
+                embed=view.build_embed(), view=view, wait=True
+            )
+            return
 
         view = TicTacToeView(self.bot, interaction.user, oponente, wager=aposta)
         await interaction.response.send_message(embed=view.build_embed(), view=view)

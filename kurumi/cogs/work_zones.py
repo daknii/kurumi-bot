@@ -109,8 +109,9 @@ class WorkZones(commands.Cog):
     @app_commands.describe(profissao="profissão desejada")
     @app_commands.autocomplete(profissao=_job_autocomplete)
     async def trabalhar_escolher(self, interaction: discord.Interaction, profissao: str) -> None:
+        await interaction.response.defer(thinking=True)
         job = await self.bot.activity_service.apply_job(interaction.user.id, profissao)
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=success_embed(
                 f"você foi contratado(a) como **{job.name}**!\n"
                 f"{job.description}\nuse `/trabalhar turno` para começar.",
@@ -120,39 +121,40 @@ class WorkZones(commands.Cog):
 
     @trabalhar.command(name="turno", description="executa um turno interativo na sua profissão.")
     async def trabalhar_turno(self, interaction: discord.Interaction) -> None:
+        await interaction.response.defer(thinking=True)
         job, job_lvl = await self.bot.activity_service.check_work_ready(interaction.user.id)
         prompt, options = _build_shift_challenge()
         view = WorkShiftView(self.bot, interaction.user.id, options)
-        await interaction.response.send_message(
+        view.message = await interaction.followup.send(
             embed=info_embed(
                 prompt,
                 title=f"turno · {job.name} (nv. {job_lvl})",
                 footer="você tem 30 segundos para responder",
             ),
             view=view,
+            wait=True,
         )
-        view.message = await interaction.original_response()
 
     @trabalhar.command(name="status", description="exibe seu progresso na profissão atual.")
     async def trabalhar_status(self, interaction: discord.Interaction) -> None:
+        await interaction.response.defer(thinking=True)
         prof = await self.bot.activity_repo.get_profession(interaction.user.id)
         if prof is None:
             jobs_list = "\n".join(
                 f"• **{j.name}** (`{j.job_id}`) — `{j.base_pay} moedas` (nv. `{j.min_level}+`)"
                 for j in self.bot.catalogs.jobs.values()
             )
-            await interaction.response.send_message(
+            await interaction.followup.send(
                 embed=info_embed(
                     f"você ainda não tem profissão. escolha com `/trabalhar escolher`:\n\n{jobs_list}",
                     title="profissões disponíveis",
                 ),
-                ephemeral=True,
             )
             return
 
         job = self.bot.catalogs.jobs.get(prof.job_id)
         label = job.name if job else prof.job_id
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=info_embed(
                 "\n".join(
                     [
@@ -168,8 +170,9 @@ class WorkZones(commands.Cog):
     async def _run_gather(
         self, interaction: discord.Interaction, activity: str, zona: str | None
     ) -> None:
+        await interaction.response.defer(thinking=True)
         res = await self.bot.activity_service.gather(interaction.user.id, activity, zona)
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=success_embed(
                 f"você explorou **{res.zone.name}** e coletou `{res.quantity}x` **{res.item_name}**!",
                 title=f"coleta · {res.zone.name}",
@@ -232,8 +235,9 @@ class WorkZones(commands.Cog):
             )
             return
 
+        await interaction.response.defer(thinking=True)
         res = await self.bot.activity_service.craft(interaction.user.id, receita)
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=success_embed(
                 f"você forjou `{res.recipe.output_qty}x` **{res.output_name}**!",
                 title="forja concluída",

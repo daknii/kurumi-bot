@@ -66,6 +66,7 @@ class Leveling(commands.Cog):
         membro: discord.Member | None = None,
     ) -> None:
         assert interaction.guild is not None
+        await interaction.response.defer(thinking=True)
         target = membro or interaction.user
         prog = await self.bot.user_repo.get_progression(target.id)
         rank_pos = await self.bot.user_repo.get_xp_rank(target.id)
@@ -85,7 +86,7 @@ class Leveling(commands.Cog):
             footer=interaction.guild.name.lower(),
         )
         embed.set_thumbnail(url=target.display_avatar.url)
-        await interaction.response.send_message(embed=embed)
+        await interaction.followup.send(embed=embed)
 
     @app_commands.command(name="leaderboard", description="exibe o top 10 do servidor por nível, moedas ou trivia.")
     @app_commands.choices(
@@ -102,14 +103,14 @@ class Leveling(commands.Cog):
         categoria: app_commands.Choice[str] | None = None,
     ) -> None:
         assert interaction.guild is not None
+        await interaction.response.defer(thinking=True)
         cat = categoria.value if categoria is not None else "xp"
 
         if cat == "coins":
             rows = await self.bot.economy_repo.get_wealth_leaderboard(limit=10)
             if not rows:
-                await interaction.response.send_message(
+                await interaction.followup.send(
                     embed=info_embed("ainda não há membros com moedas registradas.", title="ranking · moedas"),
-                    ephemeral=True,
                 )
                 return
             lines = [
@@ -120,9 +121,8 @@ class Leveling(commands.Cog):
         elif cat == "trivia":
             rows = await self.bot.game_repo.get_game_leaderboard("trivia", limit=10)
             if not rows:
-                await interaction.response.send_message(
+                await interaction.followup.send(
                     embed=info_embed("ainda não há acertos de trivia registrados.", title="ranking · trivia"),
-                    ephemeral=True,
                 )
                 return
             lines = [
@@ -133,9 +133,8 @@ class Leveling(commands.Cog):
         else:
             rows = await self.bot.user_repo.get_xp_leaderboard(limit=10)
             if not rows:
-                await interaction.response.send_message(
+                await interaction.followup.send(
                     embed=info_embed("ainda não há membros com xp registrado.", title="ranking · xp"),
-                    ephemeral=True,
                 )
                 return
             lines = [
@@ -144,7 +143,7 @@ class Leveling(commands.Cog):
             ]
             title = f"ranking de xp · {interaction.guild.name.lower()}"
 
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=info_embed("\n".join(lines), title=title, footer=interaction.guild.name.lower())
         )
 

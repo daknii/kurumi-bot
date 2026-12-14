@@ -144,6 +144,7 @@ class QuestsTrade(commands.Cog):
     @app_commands.command(name="missoes", description="exibe suas missões diárias e semanais.")
     @app_commands.guild_only()
     async def missoes(self, interaction: discord.Interaction) -> None:
+        await interaction.response.defer(thinking=True)
         quests = await self.bot.quest_service.get_or_init_quests(interaction.user.id)
         lines: list[str] = []
         has_claimable = False
@@ -162,13 +163,13 @@ class QuestsTrade(commands.Cog):
 
         view = QuestClaimView(self.bot, interaction.user.id) if has_claimable else None
         if view is not None:
-            await interaction.response.send_message(
+            view.message = await interaction.followup.send(
                 embed=info_embed("\n".join(lines), title="suas missões"),
                 view=view,
+                wait=True,
             )
-            view.message = await interaction.original_response()
         else:
-            await interaction.response.send_message(
+            await interaction.followup.send(
                 embed=info_embed("\n".join(lines), title="suas missões")
             )
 
@@ -238,9 +239,10 @@ class QuestsTrade(commands.Cog):
     @loteria.command(name="ver", description="mostra o prêmio acumulado da rodada atual da loteria.")
     async def loteria_ver(self, interaction: discord.Interaction) -> None:
         assert interaction.guild is not None
+        await interaction.response.defer(thinking=True)
         rnd = await self.bot.activity_repo.get_open_lottery(interaction.guild.id)
         if rnd is None:
-            await interaction.response.send_message(
+            await interaction.followup.send(
                 embed=info_embed(
                     "nenhuma rodada aberta no momento. compre um bilhete com `/loteria comprar` para iniciar!",
                     title="🎟️ loteria do servidor",
@@ -249,7 +251,7 @@ class QuestsTrade(commands.Cog):
             return
         tickets = await self.bot.activity_repo.get_lottery_tickets(rnd.id)
         total_t = sum(c for _, c in tickets)
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=info_embed(
                 f"prêmio acumulado · **`{rnd.pot:,} moedas`**\n"
                 f"preço do bilhete · `{rnd.ticket_price:,} moedas` · bilhetes vendidos · `{total_t}`\n"
@@ -266,10 +268,11 @@ class QuestsTrade(commands.Cog):
         bilhetes: app_commands.Range[int, 1, 50] = 1,
     ) -> None:
         assert interaction.guild is not None
+        await interaction.response.defer(thinking=True)
         round_id, cost, new_pot = await self.bot.activity_service.buy_lottery_tickets(
             interaction.guild.id, interaction.user.id, bilhetes
         )
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=success_embed(
                 f"você comprou `{bilhetes}` bilhete(s) por `{cost:,} moedas` na rodada `#{round_id}`!\n"
                 f"prêmio acumulado atual · **`{new_pot:,} moedas`**",

@@ -26,6 +26,7 @@ class Economy(commands.Cog):
         interaction: discord.Interaction,
         membro: discord.Member | None = None,
     ) -> None:
+        await interaction.response.defer(thinking=True)
         target = membro or interaction.user
         w = await self.bot.economy_service.get_wallet(target.id)
         embed = info_embed(
@@ -39,13 +40,14 @@ class Economy(commands.Cog):
             title=f"saldo · {target.display_name.lower()}",
         )
         embed.set_thumbnail(url=target.display_avatar.url)
-        await interaction.response.send_message(embed=embed)
+        await interaction.followup.send(embed=embed)
 
     @app_commands.command(name="daily", description="resgata sua recompensa diária de moedas.")
     @app_commands.guild_only()
     async def daily(self, interaction: discord.Interaction) -> None:
+        await interaction.response.defer(thinking=True)
         res = await self.bot.economy_service.claim_daily(interaction.user.id)
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=success_embed(
                 "\n".join(
                     [
@@ -66,8 +68,9 @@ class Economy(commands.Cog):
         interaction: discord.Interaction,
         quantia: app_commands.Range[int, 1, 10_000_000],
     ) -> None:
+        await interaction.response.defer(ephemeral=True, thinking=True)
         w = await self.bot.economy_service.deposit(interaction.user.id, quantia)
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=success_embed(
                 f"você depositou `{quantia:,} moedas`.\n"
                 f"carteira · `{w.wallet_balance:,}` · banco · `{w.bank_balance:,}/{w.bank_capacity:,}`",
@@ -84,8 +87,9 @@ class Economy(commands.Cog):
         interaction: discord.Interaction,
         quantia: app_commands.Range[int, 1, 10_000_000],
     ) -> None:
+        await interaction.response.defer(ephemeral=True, thinking=True)
         w = await self.bot.economy_service.withdraw(interaction.user.id, quantia)
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=success_embed(
                 f"você sacou `{quantia:,} moedas`.\n"
                 f"carteira · `{w.wallet_balance:,}` · banco · `{w.bank_balance:,}/{w.bank_capacity:,}`",
@@ -113,8 +117,9 @@ class Economy(commands.Cog):
             )
             return
 
+        await interaction.response.defer(thinking=True)
         res = await self.bot.economy_service.pay(interaction.user.id, membro.id, quantia)
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=success_embed(
                 f"{interaction.user.mention} transferiu `{res.amount:,} moedas` para {membro.mention}.\n"
                 f"seu saldo atual · `{res.sender_balance:,} moedas`",
