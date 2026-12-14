@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING
 
 import discord
@@ -7,11 +8,14 @@ from discord import app_commands
 from discord.ext import commands
 
 from kurumi.db.repositories.pet_repo import PetRecord
+from kurumi.ui.cards import PetCardData, render_pet_card
 from kurumi.ui.embeds import error_embed, info_embed, success_embed
 from kurumi.ui.views import SafeView
 
 if TYPE_CHECKING:
     from kurumi.core.bot import KurumiBot
+
+PET_CARD_FILENAME = "kurumi-pet.png"
 
 
 def _bar(val: int, width: int = 8) -> str:
@@ -19,7 +23,7 @@ def _bar(val: int, width: int = 8) -> str:
     return "█" * filled + "░" * (width - filled)
 
 
-def _pet_embed(bot: KurumiBot, pet: PetRecord) -> discord.Embed:
+def _pet_embed(bot: KurumiBot, pet: PetRecord, *, with_image: bool = True) -> discord.Embed:
     stars_str = "★" * pet.stars + "☆" * (5 - pet.stars)
     lines = [
         f"id · `#{pet.id}` · raridade · `{pet.rarity}` · `{stars_str}`",
@@ -33,11 +37,45 @@ def _pet_embed(bot: KurumiBot, pet: PetRecord) -> discord.Embed:
             f"(pontos livres: `{pet.unspent_train_points}`)"
         ),
     ]
-    return info_embed(
+    embed = info_embed(
         "\n".join(lines),
         title=bot.pet_service.species_display(pet),
         footer="use os botões abaixo para cuidar ou explorar",
     )
+    if with_image:
+        embed.set_image(url=f"attachment://{PET_CARD_FILENAME}")
+    return embed
+
+
+async def _build_pet_payload(bot: KurumiBot, pet: PetRecord) -> tuple[discord.Embed, discord.File]:
+    species_map = getattr(getattr(bot, "catalogs", None), "pets", {})
+    sp = species_map.get(pet.species_id)
+    species_name = sp.name if sp is not None else pet.species_id
+    display_name = pet.nickname.strip() if pet.nickname else species_name
+    card_data = PetCardData(
+        pet_id=pet.id,
+        species_id=pet.species_id,
+        species_name=species_name,
+        display_name=display_name,
+        rarity=pet.rarity,
+        stars=pet.stars,
+        level=pet.level,
+        max_level=pet.max_level,
+        xp=pet.xp,
+        xp_next=max(1, 60 * pet.level),
+        status=pet.status,
+        affection=pet.affection,
+        hunger=pet.hunger,
+        energy=pet.energy,
+        atk=pet.total_atk,
+        defense=pet.total_def,
+        hunt=pet.total_hunt,
+        endurance=pet.total_end,
+        unspent_train_points=pet.unspent_train_points,
+    )
+    buf = await asyncio.to_thread(render_pet_card, card_data)
+    embed = _pet_embed(bot, pet, with_image=True)
+    return embed, discord.File(fp=buf, filename=PET_CARD_FILENAME)
 
 
 class PetCareView(SafeView):
@@ -59,7 +97,10 @@ class PetCareView(SafeView):
             return
         await interaction.response.defer()
         res = await self.bot.pet_service.care_pet(self.owner_id, action)
-        await interaction.edit_original_response(embed=_pet_embed(self.bot, res.pet), view=self)
+        embed, card_file = await _build_pet_payload(self.bot, res.pet)
+        await interaction.edit_original_response(
+            embed=embed, attachments=[card_file], view=self
+        )
 
     @discord.ui.button(label="alimentar", style=discord.ButtonStyle.success)
     async def feed_btn(
@@ -94,7 +135,10 @@ class PetCareView(SafeView):
         )
         pet = await self.bot.pet_repo.get_active_pet(self.owner_id)
         if pet:
-            await interaction.edit_original_response(embed=_pet_embed(self.bot, pet), view=None)
+            embed, card_file = await _build_pet_payload(self.bot, pet)
+            await interaction.edit_original_response(
+                embed=embed, attachments=[card_file], view=None
+            )
         await interaction.followup.send(
             embed=success_embed(
                 f"exploração solo `#{exp_id}` iniciada! seu pet voltará em `20 minutos` com recompensas."
@@ -231,13 +275,14 @@ class Pets(commands.Cog):
                 ),
             )
             return
+        embed, card_file = await _build_pet_payload(self.bot, pet)
         view = PetCareView(self.bot, interaction.user.id) if pet.status == "idle" else None
         if view is not None:
             view.message = await interaction.followup.send(
-                embed=_pet_embed(self.bot, pet), view=view, wait=True
+                embed=embed, file=card_file, view=view, wait=True
             )
         else:
-            await interaction.followup.send(embed=_pet_embed(self.bot, pet))
+            await interaction.followup.send(embed=embed, file=card_file)
 
     @pet.command(name="colecao", description="lista todos os pets da sua coleção.")
     async def pet_colecao(self, interaction: discord.Interaction) -> None:
