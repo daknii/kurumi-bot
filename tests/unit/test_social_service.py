@@ -77,3 +77,26 @@ async def test_marriage_love_tree_and_achievement(
     s2 = svc.compute_ship(20, 10, "Kira", "Kurumi")
     assert s1.percent == s2.percent
     assert 0 <= s1.percent <= 100
+
+
+async def test_marriage_proposal_reopen_and_expire(
+    db: Database,
+    event_bus: ReliableEventBus,
+) -> None:
+    social_repo = SocialRepository(db)
+    svc = SocialService(db, social_repo, event_bus, LockManager())
+
+    first_id = await svc.propose_marriage(10, 20)
+    # Re-proposing while pending succeeds instead of deadlocking
+    second_id = await svc.propose_marriage(10, 20)
+    assert second_id == first_id
+
+    # Expiring a pending proposal marks it declined and returns True once
+    assert await svc.expire_marriage_proposal(10, 20) is True
+    assert await svc.expire_marriage_proposal(10, 20) is False
+
+    # Can propose and accept again after expiration
+    await svc.propose_marriage(20, 10)
+    marriage = await svc.accept_marriage(20, 10)
+    assert marriage.status == "married"
+

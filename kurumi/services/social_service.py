@@ -245,11 +245,8 @@ class SocialService:
             raise PermissionDeniedError("não é possível propor casamento para este membro.")
 
         existing = await self._repo.get_marriage_between(pid, tid)
-        if existing is not None:
-            if existing.status == "married":
-                raise ConflictError("vocês já estão casados!")
-            if existing.status == "pending":
-                raise ConflictError("já existe um pedido de casamento pendente entre vocês.")
+        if existing is not None and existing.status == "married":
+            raise ConflictError("vocês já estão casados!")
 
         async with self._db.transaction() as conn:
             return await self._repo.create_or_reopen_proposal_in_tx(
@@ -285,6 +282,14 @@ class SocialService:
             raise ResourceNotFoundError("nenhum pedido de casamento pendente encontrado.")
         async with self._db.transaction() as conn:
             await self._repo.set_marriage_status_in_tx(conn, existing.id, "declined")
+
+    async def expire_marriage_proposal(self, proposer_id: int, target_id: int) -> bool:
+        existing = await self._repo.get_marriage_between(proposer_id, target_id)
+        if existing is None or existing.status != "pending":
+            return False
+        async with self._db.transaction() as conn:
+            await self._repo.set_marriage_status_in_tx(conn, existing.id, "declined")
+        return True
 
     async def divorce(self, user_id: int, partner_id: int) -> None:
         existing = await self._repo.get_marriage_between(user_id, partner_id)
