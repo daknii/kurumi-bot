@@ -90,8 +90,16 @@ class PetSpeciesDef(BaseModel):
     base_end: int = Field(ge=1)
 
 
+class TriviaQuestionDef(BaseModel):
+    question_id: str = Field(min_length=1)
+    category: Literal["anime", "games", "geral", "ciencia"]
+    question: str = Field(min_length=1)
+    options: list[str] = Field(min_length=4, max_length=4)
+    correct_idx: int = Field(ge=0, le=3)
+
+
 class CatalogRegistry:
-    """Validated in-memory registry of static items, achievements, jobs, zones, recipes, quests, and pets."""
+    """Validated in-memory registry of static items, achievements, jobs, zones, recipes, quests, pets, and trivia."""
 
     def __init__(
         self,
@@ -103,6 +111,7 @@ class CatalogRegistry:
         recipes: dict[str, RecipeDef],
         quests: dict[str, QuestDef],
         pets: dict[str, PetSpeciesDef],
+        trivia: list[TriviaQuestionDef],
     ) -> None:
         self.items = items
         self.achievements = achievements
@@ -111,6 +120,7 @@ class CatalogRegistry:
         self.recipes = recipes
         self.quests = quests
         self.pets = pets
+        self.trivia = trivia
 
     @classmethod
     def load(cls, data_dir: Path = DEFAULT_DATA_DIR) -> CatalogRegistry:
@@ -121,6 +131,7 @@ class CatalogRegistry:
         recipes = _load_map(data_dir / "recipes.json", RecipeDef, "recipe_id")
         quests = _load_map(data_dir / "quests.json", QuestDef, "quest_id")
         pets = _load_map(data_dir / "pets.json", PetSpeciesDef, "species_id")
+        trivia_map = _load_map(data_dir / "trivia.json", TriviaQuestionDef, "question_id")
         return cls(
             items=items,
             achievements=achievements,
@@ -129,6 +140,7 @@ class CatalogRegistry:
             recipes=recipes,
             quests=quests,
             pets=pets,
+            trivia=list(trivia_map.values()),
         )
 
     def achievements_for_event(self, event_type: str) -> list[AchievementDef]:
@@ -139,6 +151,11 @@ class CatalogRegistry:
 
     def quests_by_period(self, period_type: str) -> list[QuestDef]:
         return [q for q in self.quests.values() if q.period_type == period_type]
+
+    def trivia_by_category(self, category: str | None = None) -> list[TriviaQuestionDef]:
+        if category is None:
+            return list(self.trivia)
+        return [q for q in self.trivia if q.category == category]
 
 
 def _load_map[T: BaseModel](path: Path, model_cls: type[T], key_attr: str) -> dict[str, T]:

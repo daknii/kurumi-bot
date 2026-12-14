@@ -241,6 +241,118 @@ class Admin(commands.Cog):
             ephemeral=True,
         )
 
+    @admin.command(
+        name="evento",
+        description="inicia, encerra ou consulta o evento sazonal ativo (multiplicadores de xp/moedas).",
+    )
+    @app_commands.choices(
+        acao=[
+            app_commands.Choice(name="iniciar", value="iniciar"),
+            app_commands.Choice(name="encerrar", value="encerrar"),
+            app_commands.Choice(name="status", value="status"),
+        ]
+    )
+    @app_commands.describe(
+        acao="ação desejada",
+        nome="nome do evento (usado ao iniciar)",
+        horas="duração em horas (1 a 720, padrão 24)",
+        mult_moedas="multiplicador de moedas (0.5 a 5.0, padrão 1.5)",
+        mult_xp="multiplicador de xp (0.5 a 5.0, padrão 1.5)",
+    )
+    async def admin_evento(
+        self,
+        interaction: discord.Interaction,
+        acao: app_commands.Choice[str],
+        nome: str = "festival da kurumi",
+        horas: app_commands.Range[int, 1, 720] = 24,
+        mult_moedas: app_commands.Range[float, 0.5, 5.0] = 1.5,
+        mult_xp: app_commands.Range[float, 0.5, 5.0] = 1.5,
+    ) -> None:
+        if acao.value == "encerrar":
+            count = await self.bot.game_service.stop_seasonal_events()
+            msg = (
+                f"`{count}` evento(s) sazonal(is) encerrado(s)."
+                if count > 0
+                else "não havia nenhum evento sazonal ativo."
+            )
+            await interaction.response.send_message(embed=info_embed(msg, title="evento sazonal"), ephemeral=True)
+            return
+
+        if acao.value == "status":
+            ev = await self.bot.game_service.get_active_seasonal_event()
+            if ev is None:
+                await interaction.response.send_message(
+                    embed=info_embed("nenhum evento sazonal ativo no momento.", title="evento sazonal"),
+                    ephemeral=True,
+                )
+                return
+            await interaction.response.send_message(
+                embed=info_embed(
+                    f"evento · **{ev.name}**\n"
+                    f"multiplicadores · moedas `{ev.coin_multiplier:.2f}x` · xp `{ev.xp_multiplier:.2f}x`\n"
+                    f"encerra em · `{ev.ends_at}`",
+                    title="evento sazonal ativo",
+                ),
+                ephemeral=True,
+            )
+            return
+
+        ev = await self.bot.game_service.start_seasonal_event(
+            name=nome,
+            duration_hours=horas,
+            xp_multiplier=mult_xp,
+            coin_multiplier=mult_moedas,
+        )
+        await interaction.response.send_message(
+            embed=success_embed(
+                f"evento **{ev.name}** iniciado por `{horas}h`!\n"
+                f"moedas `{ev.coin_multiplier:.2f}x` · xp `{ev.xp_multiplier:.2f}x`",
+                title="evento sazonal iniciado!",
+            )
+        )
+
+    @admin.command(
+        name="drop",
+        description="invoca manualmente um baú do tesouro ou um raid boss cooperativo neste canal.",
+    )
+    @app_commands.choices(
+        tipo=[
+            app_commands.Choice(name="baú do tesouro", value="bau"),
+            app_commands.Choice(name="raid boss cooperativo", value="boss"),
+        ]
+    )
+    async def admin_drop(
+        self,
+        interaction: discord.Interaction,
+        tipo: app_commands.Choice[str],
+    ) -> None:
+        assert interaction.guild is not None
+        if not isinstance(interaction.channel, discord.TextChannel):
+            await interaction.response.send_message(
+                embed=error_embed("use este comando em um canal de texto do servidor."),
+                ephemeral=True,
+            )
+            return
+
+        from kurumi.cogs.games import Games
+
+        games_cog = self.bot.get_cog("Games")
+        if not isinstance(games_cog, Games):
+            await interaction.response.send_message(
+                embed=error_embed("o módulo de jogos não está carregado no momento."),
+                ephemeral=True,
+            )
+            return
+
+        await interaction.response.send_message(
+            embed=success_embed(f"invocando `{tipo.name}` neste canal..."),
+            ephemeral=True,
+        )
+        if tipo.value == "boss":
+            await games_cog.spawn_raid_boss(interaction.channel, guild_id=interaction.guild.id)
+        else:
+            await games_cog.spawn_treasure_chest(interaction.channel)
+
 
 async def setup(bot: KurumiBot) -> None:
     await bot.add_cog(Admin(bot))

@@ -160,5 +160,32 @@
     "metric": "level",
     "threshold": 10,
     "reward_coins": 500
+  },
+  {
+    "achievement_id": "trivia_genius",
+    "name": "mente brilhante",
+    "description": "acerte 10 perguntas no /trivia.",
+    "trigger_event": "game.trivia_correct",
+    "metric": "total_wins",
+    "threshold": 10,
+    "reward_coins": 400
+  },
+  {
+    "achievement_id": "minigame_champ",
+    "name": "campeão dos minigames",
+    "description": "vença 5 partidas de minigames em /jogo.",
+    "trigger_event": "game.won",
+    "metric": "total_wins",
+    "threshold": 5,
+    "reward_coins": 300
+  },
+  {
+    "achievement_id": "boss_slayer",
+    "name": "caçador de chefes",
+    "description": "participe da derrota de um raid boss cooperativo.",
+    "trigger_event": "event.boss_defeated",
+    "metric": "participations",
+    "threshold": 1,
+    "reward_coins": 500
   }
 ]

@@ -87,11 +87,12 @@ class Leveling(commands.Cog):
         embed.set_thumbnail(url=target.display_avatar.url)
         await interaction.response.send_message(embed=embed)
 
-    @app_commands.command(name="leaderboard", description="exibe o top 10 do servidor por nível ou moedas.")
+    @app_commands.command(name="leaderboard", description="exibe o top 10 do servidor por nível, moedas ou trivia.")
     @app_commands.choices(
         categoria=[
             app_commands.Choice(name="nível / xp", value="xp"),
             app_commands.Choice(name="moedas", value="coins"),
+            app_commands.Choice(name="trivia", value="trivia"),
         ]
     )
     @app_commands.guild_only()
@@ -116,6 +117,19 @@ class Leveling(commands.Cog):
                 for idx, w in enumerate(rows, start=1)
             ]
             title = f"ranking de moedas · {interaction.guild.name.lower()}"
+        elif cat == "trivia":
+            rows = await self.bot.game_repo.get_game_leaderboard("trivia", limit=10)
+            if not rows:
+                await interaction.response.send_message(
+                    embed=info_embed("ainda não há acertos de trivia registrados.", title="ranking · trivia"),
+                    ephemeral=True,
+                )
+                return
+            lines = [
+                f"`#{idx:02d}` · <@{g.user_id}> — `{g.wins}` acertos · melhor sequência `{g.best_streak}`"
+                for idx, g in enumerate(rows, start=1)
+            ]
+            title = f"ranking de trivia · {interaction.guild.name.lower()}"
         else:
             rows = await self.bot.user_repo.get_xp_leaderboard(limit=10)
             if not rows:

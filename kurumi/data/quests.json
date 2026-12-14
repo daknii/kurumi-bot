@@ -58,5 +58,15 @@
     "target": 2,
     "reward_coins": 200,
     "reward_xp": 30
+  },
+  {
+    "quest_id": "daily_trivia_3",
+    "period_type": "daily",
+    "name": "sabedoria diária",
+    "description": "acerte 3 perguntas no /trivia hoje.",
+    "trigger_event": "game.trivia_correct",
+    "target": 3,
+    "reward_coins": 250,
+    "reward_xp": 35
   }
 ]

@@ -15,7 +15,7 @@ async def test_phase0_end_to_end_bootstrap_and_recovery(tmp_path: Path) -> None:
     await db.connect()
     try:
         migrator = Migrator(db)
-        assert await migrator.apply_pending() == [1, 2, 3, 4, 5, 6]
+        assert await migrator.apply_pending() == [1, 2, 3, 4, 5, 6, 7]
 
         guild_repo = GuildSettingsRepository(db)
         event_repo = EventOutboxRepository(db)

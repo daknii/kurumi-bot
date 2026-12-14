@@ -1,0 +1,366 @@
+[
+  {
+    "question_id": "anime_01",
+    "category": "anime",
+    "question": "qual é o nome do caderno usado por light yagami em death note?",
+    "options": ["soul note", "death note", "shinigami book", "dark note"],
+    "correct_idx": 1
+  },
+  {
+    "question_id": "anime_02",
+    "category": "anime",
+    "question": "em one piece, qual fruta do diabo monkey d. luffy comeu?",
+    "options": ["mera mera no mi", "ope ope no mi", "gomu gomu no mi", "hana hana no mi"],
+    "correct_idx": 2
+  },
+  {
+    "question_id": "anime_03",
+    "category": "anime",
+    "question": "qual é o nome do espírito do tempo conhecido como nightmare em date a live?",
+    "options": ["tohka yatogami", "kurumi tokisaki", "origami tobiichi", "kotori itsuka"],
+    "correct_idx": 1
+  },
+  {
+    "question_id": "anime_04",
+    "category": "anime",
+    "question": "em fullmetal alchemist, qual é o nome do irmão mais novo de edward elric?",
+    "options": ["roy elric", "alphonse elric", "van elric", "maes elric"],
+    "correct_idx": 1
+  },
+  {
+    "question_id": "anime_05",
+    "category": "anime",
+    "question": "qual estúdio produziu o filme 'a viagem de chihiro'?",
+    "options": ["kyoto animation", "mappa", "studio ghibli", "ufotable"],
+    "correct_idx": 2
+  },
+  {
+    "question_id": "anime_06",
+    "category": "anime",
+    "question": "em naruto, qual é o nome da raposa de nove caudas selada em naruto?",
+    "options": ["shukaku", "kurama", "gyuki", "matatabi"],
+    "correct_idx": 1
+  },
+  {
+    "question_id": "anime_07",
+    "category": "anime",
+    "question": "em demon slayer (kimetsu no yaiba), qual é o nome da irmã de tanjiro?",
+    "options": ["shinobu", "kanao", "mitsuri", "nezuko"],
+    "correct_idx": 3
+  },
+  {
+    "question_id": "anime_08",
+    "category": "anime",
+    "question": "em jujutsu kaisen, quem é o professor de itadori com olhos vendados?",
+    "options": ["satoru gojo", "kento nanami", "megumi fushiguro", "suguru geto"],
+    "correct_idx": 0
+  },
+  {
+    "question_id": "anime_09",
+    "category": "anime",
+    "question": "em attack on titan, qual é o nome da tropa focada em explorar fora das muralhas?",
+    "options": ["polícia militar", "guarnição", "tropa de exploração", "guarda real"],
+    "correct_idx": 2
+  },
+  {
+    "question_id": "anime_10",
+    "category": "anime",
+    "question": "em dragon ball, quantas esferas do dragão são necessárias para invocar shenlong?",
+    "options": ["5", "6", "7", "9"],
+    "correct_idx": 2
+  },
+  {
+    "question_id": "anime_11",
+    "category": "anime",
+    "question": "em steins;gate, qual aparelho é usado para enviar mensagens ao passado?",
+    "options": ["rádio-ondas", "telefone-microondas", "relógio quântico", "modem temporal"],
+    "correct_idx": 1
+  },
+  {
+    "question_id": "anime_12",
+    "category": "anime",
+    "question": "em hunter x hunter, qual é o nome do melhor amigo de gon freecss?",
+    "options": ["hisoka", "leorio", "kurapika", "killua"],
+    "correct_idx": 3
+  },
+  {
+    "question_id": "anime_13",
+    "category": "anime",
+    "question": "em frieren: beyond journey's end, qual é o nome do herói do antigo grupo de frieren?",
+    "options": ["eisen", "heiter", "himmel", "stark"],
+    "correct_idx": 2
+  },
+  {
+    "question_id": "games_01",
+    "category": "games",
+    "question": "qual é o nome do protagonista de the legend of zelda?",
+    "options": ["zelda", "link", "ganondorf", "sheik"],
+    "correct_idx": 1
+  },
+  {
+    "question_id": "games_02",
+    "category": "games",
+    "question": "em minecraft, qual ferramenta é necessária para minerar obsidiana?",
+    "options": ["picareta de ferro", "picareta de ouro", "picareta de diamante", "picareta de pedra"],
+    "correct_idx": 2
+  },
+  {
+    "question_id": "games_03",
+    "category": "games",
+    "question": "qual empresa desenvolveu o jogo hollow knight?",
+    "options": ["team cherry", "supergiant games", "fromsoftware", "motion twin"],
+    "correct_idx": 0
+  },
+  {
+    "question_id": "games_04",
+    "category": "games",
+    "question": "em pokémon, qual é o número do pikachu na pokédex nacional?",
+    "options": ["001", "025", "052", "150"],
+    "correct_idx": 1
+  },
+  {
+    "question_id": "games_05",
+    "category": "games",
+    "question": "qual é o nome da cidade principal de final fantasy vii onde o jogo começa?",
+    "options": ["zanarkand", "rabanastre", "midgar", "lindblum"],
+    "correct_idx": 2
+  },
+  {
+    "question_id": "games_06",
+    "category": "games",
+    "question": "em stardew valley, qual é o nome da vila onde você mora?",
+    "options": ["vila pelicano", "vila esmeralda", "vila da névoa", "vila do vale"],
+    "correct_idx": 0
+  },
+  {
+    "question_id": "games_07",
+    "category": "games",
+    "question": "em undertale, qual personagem guarda a entrada das ruínas?",
+    "options": ["sans", "papyrus", "toriel", "undyne"],
+    "correct_idx": 2
+  },
+  {
+    "question_id": "games_08",
+    "category": "games",
+    "question": "qual jogo ganhou o prêmio de game of the year no the game awards 2022?",
+    "options": ["god of war ragnarök", "elden ring", "stray", "xenoblade chronicles 3"],
+    "correct_idx": 1
+  },
+  {
+    "question_id": "games_09",
+    "category": "games",
+    "question": "em portal, qual é o nome da inteligência artificial antagonista?",
+    "options": ["cortana", "shodan", "glados", "vega"],
+    "correct_idx": 2
+  },
+  {
+    "question_id": "games_10",
+    "category": "games",
+    "question": "em league of legends, quantos jogadores compõem cada equipe no summoners rift?",
+    "options": ["3", "4", "5", "6"],
+    "correct_idx": 2
+  },
+  {
+    "question_id": "games_11",
+    "category": "games",
+    "question": "qual é o nome do ouriço azul mascote da sega?",
+    "options": ["tails", "knuckles", "shadow", "sonic"],
+    "correct_idx": 3
+  },
+  {
+    "question_id": "games_12",
+    "category": "games",
+    "question": "em terraria, qual é o primeiro chefe clássico que muitos jogadores enfrentam à noite?",
+    "options": ["olho de cthulhu", "skeletron", "parede de carne", "plantera"],
+    "correct_idx": 0
+  },
+  {
+    "question_id": "games_13",
+    "category": "games",
+    "question": "em celeste, qual é o nome da protagonista que escala a montanha?",
+    "options": ["badeline", "madeline", "theo", "celeste"],
+    "correct_idx": 1
+  },
+  {
+    "question_id": "geral_01",
+    "category": "geral",
+    "question": "qual é o maior oceano do planeta terra?",
+    "options": ["oceano atlântico", "oceano índico", "oceano pacífico", "oceano ártico"],
+    "correct_idx": 2
+  },
+  {
+    "question_id": "geral_02",
+    "category": "geral",
+    "question": "qual é a capital do japão?",
+    "options": ["kyoto", "osaka", "tóquio", "sapporo"],
+    "correct_idx": 2
+  },
+  {
+    "question_id": "geral_03",
+    "category": "geral",
+    "question": "quantos continentes existem tradicionalmente no modelo de 6 continentes?",
+    "options": ["5", "6", "7", "8"],
+    "correct_idx": 1
+  },
+  {
+    "question_id": "geral_04",
+    "category": "geral",
+    "question": "quem pintou a obra 'a noite estrelada'?",
+    "options": ["pablo picasso", "claude monet", "vincent van gogh", "salvador dalí"],
+    "correct_idx": 2
+  },
+  {
+    "question_id": "geral_05",
+    "category": "geral",
+    "question": "em que ano o homem pisou na lua pela primeira vez?",
+    "options": ["1965", "1969", "1972", "1961"],
+    "correct_idx": 1
+  },
+  {
+    "question_id": "geral_06",
+    "category": "geral",
+    "question": "qual é o idioma oficial com mais falantes nativos no mundo?",
+    "options": ["inglês", "espanhol", "mandarim", "hindi"],
+    "correct_idx": 2
+  },
+  {
+    "question_id": "geral_07",
+    "category": "geral",
+    "question": "qual país é conhecido como a terra do sol nascente?",
+    "options": ["coreia do sul", "tailândia", "japão", "china"],
+    "correct_idx": 2
+  },
+  {
+    "question_id": "geral_08",
+    "category": "geral",
+    "question": "quantas teclas tem um piano padrão completo?",
+    "options": ["64", "76", "88", "96"],
+    "correct_idx": 2
+  },
+  {
+    "question_id": "geral_09",
+    "category": "geral",
+    "question": "qual é o menor país do mundo em área territorial?",
+    "options": ["mônaco", "san marino", "vaticano", "liechtenstein"],
+    "correct_idx": 2
+  },
+  {
+    "question_id": "geral_10",
+    "category": "geral",
+    "question": "qual instrumento mede a pressão atmosférica?",
+    "options": ["termômetro", "barômetro", "anemômetro", "higrômetro"],
+    "correct_idx": 1
+  },
+  {
+    "question_id": "geral_11",
+    "category": "geral",
+    "question": "em qual país ficam as ruínas de machu picchu?",
+    "options": ["chile", "bolívia", "peru", "equador"],
+    "correct_idx": 2
+  },
+  {
+    "question_id": "geral_12",
+    "category": "geral",
+    "question": "quantos lados tem um dodecágono?",
+    "options": ["10", "12", "14", "20"],
+    "correct_idx": 1
+  },
+  {
+    "question_id": "geral_13",
+    "category": "geral",
+    "question": "qual é o livro mais traduzido do mundo além de textos religiosos?",
+    "options": ["dom quixote", "o pequeno príncipe", "harry potter", "o hobbit"],
+    "correct_idx": 1
+  },
+  {
+    "question_id": "ciencia_01",
+    "category": "ciencia",
+    "question": "qual é o símbolo químico do ouro na tabela periódica?",
+    "options": ["ag", "au", "gd", "go"],
+    "correct_idx": 1
+  },
+  {
+    "question_id": "ciencia_02",
+    "category": "ciencia",
+    "question": "qual planeta do sistema solar é famoso por seus anéis mais visíveis?",
+    "options": ["júpiter", "urano", "saturno", "netuno"],
+    "correct_idx": 2
+  },
+  {
+    "question_id": "ciencia_03",
+    "category": "ciencia",
+    "question": "qual é o gás mais abundante na atmosfera da terra?",
+    "options": ["oxigênio", "gás carbônico", "nitrogênio", "argônio"],
+    "correct_idx": 2
+  },
+  {
+    "question_id": "ciencia_04",
+    "category": "ciencia",
+    "question": "qual organela celular é conhecida como a 'usina de energia' da célula?",
+    "options": ["ribossomo", "mitocôndria", "lisossomo", "complexo de golgi"],
+    "correct_idx": 1
+  },
+  {
+    "question_id": "ciencia_05",
+    "category": "ciencia",
+    "question": "a velocidade da luz no vácuo é aproximadamente quantos km/s?",
+    "options": ["150.000 km/s", "300.000 km/s", "500.000 km/s", "1.000.000 km/s"],
+    "correct_idx": 1
+  },
+  {
+    "question_id": "ciencia_06",
+    "category": "ciencia",
+    "question": "qual é o osso mais longo do corpo humano?",
+    "options": ["tíbia", "úmero", "fêmur", "rádio"],
+    "correct_idx": 2
+  },
+  {
+    "question_id": "ciencia_07",
+    "category": "ciencia",
+    "question": "qual partícula subatômica possui carga elétrica negativa?",
+    "options": ["próton", "nêutron", "elétron", "fóton"],
+    "correct_idx": 2
+  },
+  {
+    "question_id": "ciencia_08",
+    "category": "ciencia",
+    "question": "qual é a temperatura de congelamento da água ao nível do mar em celsius?",
+    "options": ["-10 °c", "0 °c", "4 °c", "32 °c"],
+    "correct_idx": 1
+  },
+  {
+    "question_id": "ciencia_09",
+    "category": "ciencia",
+    "question": "quantos corações tem um polvo?",
+    "options": ["1", "2", "3", "4"],
+    "correct_idx": 2
+  },
+  {
+    "question_id": "ciencia_10",
+    "category": "ciencia",
+    "question": "qual é o planeta mais próximo do sol?",
+    "options": ["vênus", "mercúrio", "marte", "terra"],
+    "correct_idx": 1
+  },
+  {
+    "question_id": "ciencia_11",
+    "category": "ciencia",
+    "question": "qual cientista formulou a teoria da relatividade geral?",
+    "options": ["isaac newton", "nikola tesla", "albert einstein", "galileu galilei"],
+    "correct_idx": 2
+  },
+  {
+    "question_id": "ciencia_12",
+    "category": "ciencia",
+    "question": "qual é a fórmula química da água?",
+    "options": ["co2", "h2o", "o2", "h2o2"],
+    "correct_idx": 1
+  },
+  {
+    "question_id": "ciencia_13",
+    "category": "ciencia",
+    "question": "qual órgão humano é o principal responsável por filtrar o sangue e produzir urina?",
+    "options": ["fígado", "baço", "rins", "pâncreas"],
+    "correct_idx": 2
+  }
+]
