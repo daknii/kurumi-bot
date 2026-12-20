@@ -220,6 +220,17 @@ class Social(commands.Cog):
             app_commands.Choice(name="aconchegar (cuddle)", value="cuddle"),
             app_commands.Choice(name="acenar (wave)", value="wave"),
             app_commands.Choice(name="toca aqui (highfive)", value="highfive"),
+            app_commands.Choice(name="atirar (bang)", value="bang"),
+            app_commands.Choice(name="morder (bite)", value="bite"),
+            app_commands.Choice(name="tchau (bye)", value="bye"),
+            app_commands.Choice(name="beliscar bochechas (cheeks)", value="cheeks"),
+            app_commands.Choice(name="alimentar (feed)", value="feed"),
+            app_commands.Choice(name="dar as mãos (handhold)", value="handhold"),
+            app_commands.Choice(name="oi (hi)", value="hi"),
+            app_commands.Choice(name="chutar (kick)", value="kick"),
+            app_commands.Choice(name="nocautear (knockout)", value="knockout"),
+            app_commands.Choice(name="lamber (lick)", value="lick"),
+            app_commands.Choice(name="socar (punch)", value="punch"),
         ]
     )
     @app_commands.guild_only()

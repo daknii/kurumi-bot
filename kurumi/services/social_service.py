@@ -27,6 +27,7 @@ from kurumi.db.repositories.social_repo import (
 )
 
 GIFS_CATALOG_PATH = Path(__file__).resolve().parent.parent / "data" / "gifs.json"
+GIF_USER_AGENT = "KurumiBot/1.0"
 CHARISMA_COOLDOWN_HOURS = 6
 LOVE_TREE_MAX_LEVEL = 30
 LOVE_TREE_XP_PER_LEVEL = 100
@@ -100,28 +101,41 @@ class SocialService:
         session: aiohttp.ClientSession,
         endpoint: str,
         *,
+        provider: str = "nekos_best",
         channel_id: int = 0,
     ) -> tuple[str | None, str | None]:
-        """Fetch a safe anime GIF from nekos.best with anti-repeat per channel."""
-        last_url = self._recent_gifs.get((channel_id, endpoint))
+        """Fetch a safe anime GIF from nekos.best or otakugifs with anti-repeat per channel."""
+        cache_key = (channel_id, f"{provider}:{endpoint}")
+        last_url = self._recent_gifs.get(cache_key)
         url_out: str | None = None
         anime_name: str | None = None
         timeout = aiohttp.ClientTimeout(total=4)
+        headers = {"User-Agent": GIF_USER_AGENT}
+
+        if provider == "otakugifs":
+            request_url = f"https://api.otakugifs.xyz/gif?reaction={endpoint}&format=gif"
+        else:
+            request_url = f"https://nekos.best/api/v2/{endpoint}"
 
         for _ in range(2):
             try:
                 async with session.get(
-                    f"https://nekos.best/api/v2/{endpoint}",
+                    request_url,
+                    headers=headers,
                     timeout=timeout,
                 ) as resp:
                     if resp.status != 200:
                         break
                     data: dict[str, Any] = await resp.json()
-                    results = data.get("results") or []
-                    if not results:
-                        break
-                    candidate = str(results[0].get("url") or "")
-                    anime_name = str(results[0].get("anime_name") or "") or None
+                    if provider == "otakugifs":
+                        candidate = str(data.get("url") or "")
+                        anime_name = None
+                    else:
+                        results = data.get("results") or []
+                        if not results:
+                            break
+                        candidate = str(results[0].get("url") or "")
+                        anime_name = str(results[0].get("anime_name") or "") or None
                     if candidate:
                         url_out = candidate
                         if candidate != last_url:
@@ -130,7 +144,7 @@ class SocialService:
                 break
 
         if url_out and channel_id:
-            self._recent_gifs.set((channel_id, endpoint), url_out)
+            self._recent_gifs.set(cache_key, url_out)
         return url_out, anime_name
 
     async def perform_interaction(
@@ -178,7 +192,10 @@ class SocialService:
         anime_name: str | None = None
         if http_session is not None:
             gif_url, anime_name = await self.fetch_anime_gif(
-                http_session, meta["api_endpoint"], channel_id=channel_id
+                http_session,
+                meta["api_endpoint"],
+                provider=meta.get("provider", "nekos_best"),
+                channel_id=channel_id,
             )
 
         return InteractionResult(

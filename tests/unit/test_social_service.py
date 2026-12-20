@@ -100,3 +100,152 @@ async def test_marriage_proposal_reopen_and_expire(
     marriage = await svc.accept_marriage(20, 10)
     assert marriage.status == "married"
 
+
+async def test_interact_catalog_and_cog_choices_match(
+    db: Database,
+    event_bus: ReliableEventBus,
+) -> None:
+    from kurumi.cogs.social import Social
+
+    expected_actions = {
+        "hug",
+        "pat",
+        "kiss",
+        "slap",
+        "poke",
+        "cuddle",
+        "wave",
+        "highfive",
+        "bang",
+        "bite",
+        "bye",
+        "cheeks",
+        "feed",
+        "handhold",
+        "hi",
+        "kick",
+        "knockout",
+        "lick",
+        "punch",
+    }
+
+    social_repo = SocialRepository(db)
+    svc = SocialService(db, social_repo, event_bus, LockManager())
+    catalog = svc.interact_actions()
+    assert set(catalog.keys()) == expected_actions
+
+    required_keys = {"label", "template", "return_label", "api_endpoint", "counter_label"}
+    for action_name, meta in catalog.items():
+        assert required_keys.issubset(meta.keys()), f"missing keys for {action_name}"
+        assert meta.get("provider", "nekos_best") in {"nekos_best", "otakugifs"}
+        rendered = meta["template"].format(actor="<@1>", target="<@2>")
+        assert "<@1>" in rendered and "<@2>" in rendered
+
+    acao_param = Social.interact.parameters[0]
+    choice_values = {c.value for c in acao_param.choices}
+    assert choice_values == expected_actions
+    assert len(acao_param.choices) <= 25
+
+
+async def test_new_interact_actions_and_gif_providers(
+    db: Database,
+    event_bus: ReliableEventBus,
+) -> None:
+    from typing import Any
+
+    from kurumi.services.social_service import GIF_USER_AGENT
+
+    class _FakeResp:
+        def __init__(self, status: int, payload: dict[str, Any]) -> None:
+            self.status = status
+            self._payload = payload
+
+        async def __aenter__(self) -> _FakeResp:
+            return self
+
+        async def __aexit__(self, *_args: object) -> None:
+            return None
+
+        async def json(self) -> dict[str, Any]:
+            return self._payload
+
+    class _FakeSession:
+        def __init__(self, responses: list[tuple[int, dict[str, Any]]]) -> None:
+            self._responses = list(responses)
+            self.calls: list[tuple[str, dict[str, str] | None]] = []
+
+        def get(
+            self,
+            url: str,
+            *,
+            headers: dict[str, str] | None = None,
+            timeout: Any = None,
+        ) -> _FakeResp:
+            del timeout
+            self.calls.append((url, headers))
+            status, payload = self._responses.pop(0)
+            return _FakeResp(status, payload)
+
+    social_repo = SocialRepository(db)
+    svc = SocialService(db, social_repo, event_bus, LockManager())
+
+    # nekos_best action (bang -> shoot) with anti-repeat retry
+    nekos_session = _FakeSession(
+        [
+            (200, {"results": [{"url": "https://nekos.best/api/v2/shoot/1.gif", "anime_name": "Date A Live"}]}),
+            (200, {"results": [{"url": "https://nekos.best/api/v2/shoot/1.gif", "anime_name": "Date A Live"}]}),
+            (200, {"results": [{"url": "https://nekos.best/api/v2/shoot/2.gif", "anime_name": "Lycoris Recoil"}]}),
+        ]
+    )
+    r1 = await svc.perform_interaction(
+        actor_id=1,
+        target_id=2,
+        action_type="bang",
+        channel_id=99,
+        http_session=nekos_session,  # type: ignore[arg-type]
+    )
+    assert r1.gif_url == "https://nekos.best/api/v2/shoot/1.gif"
+    assert r1.anime_name == "Date A Live"
+    assert nekos_session.calls[0][0] == "https://nekos.best/api/v2/shoot"
+    assert nekos_session.calls[0][1] == {"User-Agent": GIF_USER_AGENT}
+
+    r2 = await svc.perform_interaction(
+        actor_id=1,
+        target_id=2,
+        action_type="bang",
+        channel_id=99,
+        http_session=nekos_session,  # type: ignore[arg-type]
+    )
+    assert r2.gif_url == "https://nekos.best/api/v2/shoot/2.gif"
+    assert r2.anime_name == "Lycoris Recoil"
+    assert r2.target_received == 2
+
+    # otakugifs action (cheeks -> pinch, lick -> lick)
+    otaku_session = _FakeSession(
+        [
+            (200, {"url": "https://cdn.otakugifs.xyz/gifs/pinch-1.gif"}),
+            (200, {"url": "https://cdn.otakugifs.xyz/gifs/lick-1.gif"}),
+        ]
+    )
+    r_cheeks = await svc.perform_interaction(
+        actor_id=1,
+        target_id=2,
+        action_type="cheeks",
+        channel_id=99,
+        http_session=otaku_session,  # type: ignore[arg-type]
+    )
+    assert r_cheeks.gif_url == "https://cdn.otakugifs.xyz/gifs/pinch-1.gif"
+    assert r_cheeks.anime_name is None
+    assert otaku_session.calls[0][0] == "https://api.otakugifs.xyz/gif?reaction=pinch&format=gif"
+
+    r_lick = await svc.perform_interaction(
+        actor_id=1,
+        target_id=2,
+        action_type="lick",
+        channel_id=99,
+        http_session=otaku_session,  # type: ignore[arg-type]
+    )
+    assert r_lick.gif_url == "https://cdn.otakugifs.xyz/gifs/lick-1.gif"
+    assert otaku_session.calls[1][0] == "https://api.otakugifs.xyz/gif?reaction=lick&format=gif"
+
+

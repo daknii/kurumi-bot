@@ -55,6 +55,85 @@
       "return_label": "tocar de volta",
       "api_endpoint": "highfive",
       "counter_label": "toca aqui(s)"
+    },
+    "bang": {
+      "label": "atirar",
+      "template": "{actor} atirou em {target}! 💥",
+      "return_label": "revidar tiro",
+      "api_endpoint": "shoot",
+      "counter_label": "tiro(s)"
+    },
+    "bite": {
+      "label": "morder",
+      "template": "{actor} deu uma mordidinha em {target}!",
+      "return_label": "morder de volta",
+      "api_endpoint": "bite",
+      "counter_label": "mordida(s)"
+    },
+    "bye": {
+      "label": "tchau",
+      "template": "{actor} deu tchau para {target}!",
+      "return_label": "dar tchau de volta",
+      "api_endpoint": "wave",
+      "counter_label": "despedida(s)"
+    },
+    "cheeks": {
+      "label": "beliscar bochechas",
+      "template": "{actor} beliscou as bochechas de {target}!",
+      "return_label": "beliscar de volta",
+      "provider": "otakugifs",
+      "api_endpoint": "pinch",
+      "counter_label": "beliscão(ões)"
+    },
+    "feed": {
+      "label": "alimentar",
+      "template": "{actor} deu comidinha na boca de {target}!",
+      "return_label": "alimentar de volta",
+      "api_endpoint": "feed",
+      "counter_label": "refeição(ões)"
+    },
+    "handhold": {
+      "label": "dar as mãos",
+      "template": "{actor} segurou a mão de {target}!",
+      "return_label": "segurar de volta",
+      "api_endpoint": "handhold",
+      "counter_label": "mãos dadas"
+    },
+    "hi": {
+      "label": "oi",
+      "template": "{actor} deu um oi animado para {target}!",
+      "return_label": "dar oi de volta",
+      "api_endpoint": "wave",
+      "counter_label": "oi(s)"
+    },
+    "kick": {
+      "label": "chutar",
+      "template": "{actor} deu um chute em {target}!",
+      "return_label": "revidar chute",
+      "api_endpoint": "kick",
+      "counter_label": "chute(s)"
+    },
+    "knockout": {
+      "label": "nocautear",
+      "template": "{actor} nocauteou {target}!",
+      "return_label": "revidar nocaute",
+      "api_endpoint": "bonk",
+      "counter_label": "nocaute(s)"
+    },
+    "lick": {
+      "label": "lamber",
+      "template": "{actor} lambeu {target}!",
+      "return_label": "lamber de volta",
+      "provider": "otakugifs",
+      "api_endpoint": "lick",
+      "counter_label": "lambida(s)"
+    },
+    "punch": {
+      "label": "socar",
+      "template": "{actor} deu um soco em {target}!",
+      "return_label": "revidar soco",
+      "api_endpoint": "punch",
+      "counter_label": "soco(s)"
     }
   },
   "act": {
