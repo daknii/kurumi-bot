@@ -8,6 +8,14 @@ services:
       - .env
     volumes:
       - dados:/app/data
+    networks:
+      - default
+      - dani
 
 volumes:
   dados:
+
+networks:
+  dani:
+    name: dani_interna
+    external: true

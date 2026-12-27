@@ -11,7 +11,7 @@ A Action `Publicar na VPS` (`.github/workflows/deploy.yml`) dispara no push da `
 | `VPS_SSH_KEY` | sim | Chave privada OpenSSH em base64, numa linha só. O Ignacio envia o valor no privado. |
 | `DISCORD_TOKEN` | sim | Token do bot no Discord Developer Portal. |
 | `PRIMARY_GUILD_ID` | não | ID do servidor. Vazio sincroniza os comandos em todos os servidores. |
-| `DATABASE_URL` | não | URL do Postgres compartilhado com a Kira (Neon ou Supabase). Vazio usa SQLite. |
+| `DATABASE_URL` | não | URL do Postgres `postgres-dani` na VPS, compartilhado com a Kira. Vazio usa SQLite. |
 | `SYNC_COMMANDS_ON_STARTUP` | não | `true` ou `false`. Vazio vale `true`. |
 | `LOG_LEVEL` | não | `DEBUG`, `INFO`, `WARNING` ou `ERROR`. Vazio vale `INFO`. |
 
@@ -27,6 +27,8 @@ A máquina `77.216.228.220` já aceita o comando `deploy:kurumi`.
 - O clone fica em `/discord/bots/kurumi`, branch `main`.
 - O `.env` é gravado nesse diretório, modo `600`, e não volta para o git.
 - O script recusa variável fora da lista e recusa token vazio.
+- O Postgres de produção é o container `postgres-dani`, na rede Docker `dani_interna`. Ele não publica porta. Os dados ficam em `/discord/bots/dani-dados/postgres`.
+- O backup diário grava o banco inteiro em SQL compactado em `/discord/bots/dani-dados/dumps` e apaga arquivos `dani-*.sql.gz` com mais de 30 dias.
 
 ## O que o Docker faz
 
@@ -36,6 +38,7 @@ A máquina `77.216.228.220` já aceita o comando `deploy:kurumi`.
 - O ambiente sai do `.env` escrito no deploy.
 - O volume `dados` monta em `/app/data`. O SQLite sobrevive a um rebuild.
 - Com `DATABASE_URL` preenchida, o bot usa o Postgres e o volume fica sem uso.
+- O bot entra na rede `dani_interna` para alcançar `postgres-dani`.
 - O container reinicia sozinho, salvo parada manual. Não publica porta: o bot só fala com o Discord.
 
 ## Ordem
